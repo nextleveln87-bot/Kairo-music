@@ -1978,13 +1978,13 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
     ),
 
     // About Screen - Social & Support Links
-    SearchableSetting("Website", "Visit the Pulse Music website", "About", "settings/about"),
-    SearchableSetting("Instagram", "Follow Pulse Music on Instagram", "About", "settings/about"),
-    SearchableSetting("X (Twitter)", "Follow Pulse Music on X", "About", "settings/about"),
+    SearchableSetting("Website", "Visit the Kairo Music website", "About", "settings/about"),
+    SearchableSetting("Instagram", "Follow Kairo Music on Instagram", "About", "settings/about"),
+    SearchableSetting("X (Twitter)", "Follow Kairo Music on X", "About", "settings/about"),
     SearchableSetting("Buy Me a Coffee", "Support the developer", "About", "settings/about"),
     SearchableSetting("Patreon", "Support the developer on Patreon", "About", "settings/about"),
     SearchableSetting("UPI", "Support the developer via UPI", "About", "settings/about"),
-    SearchableSetting("Discord", "Join the Pulse Music community", "About", "settings/about"),
+    SearchableSetting("Discord", "Join the Kairo Music community", "About", "settings/about"),
   ) +
     listOf(
         SearchableSetting(

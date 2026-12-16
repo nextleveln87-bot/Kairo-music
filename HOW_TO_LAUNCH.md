@@ -1,4 +1,4 @@
-# Pulse Music launch checklist
+# Kairo Music launch checklist
 
 ## Files changed or added
 
@@ -7,11 +7,11 @@
 - `app/src/main/res/values/app_name.xml` — removed after moving the resource into `strings.xml`.
 - `app/src/main/res/values/echo_strings.xml` and `app/src/main/res/values/updater_strings.xml` — English product labels.
 - `app/src/main/kotlin/echo/music/iad1tya/GeneratedResourceAliases.kt` — keeps existing source references compiling against the new generated namespace.
-- `app/src/main/kotlin/echo/music/iad1tya/UpdateChecker.kt` — checks the website version file and presents the update dialog.
+- `app/src/main/kotlin/echo/music/iad1tya/UpdateChecker.kt` — checks the public GitHub version file and presents the update dialog.
 - `app/src/main/kotlin/com/music/echo/MainActivity.kt` — starts the update check and updates the home title.
 - `app/src/main/kotlin/com/music/echo/echomusic/AudioDeviceBottomSheet.kt` — desktop discovery label.
 - `app/src/main/kotlin/com/music/echo/ui/screens/WelcomeDialog.kt` and `SettingDialoge.kt` — visible product labels.
-- `app/src/main/kotlin/com/music/echo/ui/screens/wrapped/WrappedShareHelper.kt`, `WrappedScreen.kt`, `WrappedAnalytics.kt`, `EchoWrappedViewModel.kt`, `WrappedShareEditor.kt`, and `WrappedShareCard.kt` — visible Pulse Music labels in Wrapped screens and sharing.
+- `app/src/main/kotlin/com/music/echo/ui/screens/wrapped/WrappedShareHelper.kt`, `WrappedScreen.kt`, `WrappedAnalytics.kt`, `EchoWrappedViewModel.kt`, `WrappedShareEditor.kt`, and `WrappedShareCard.kt` — visible Kairo Music labels in Wrapped screens and sharing.
 - `app/src/main/kotlin/com/music/echo/ui/screens/settings/DiscordSettings.kt`, `EchoConnectSettingsScreen.kt`, `DiscordExperimental.kt`, `AboutScreen.kt`, `SearchableSettings.kt`, and `PlayerSettings.kt` — settings and integration labels.
 - `app/src/main/kotlin/com/music/echo/utils/DiscordRPC.kt` — default activity button label.
 - `website/version.json` — version information consumed by the app.
@@ -46,7 +46,7 @@
 2. Set **Root Directory** to `website` and select the **Other** framework preset. No build command is needed for these static HTML files.
 3. Deploy and verify the home page, privacy page, and `/version.json` are publicly reachable over HTTPS.
 4. Confirm the deployed JSON has the same version code/name and download page intended for the release.
-5. Use the site URL configured in `UpdateChecker.kt` (`https://pulsemusic.vercel.app/version.json`), or change the URL there if using a different production domain.
+5. The app reads version metadata directly from `https://raw.githubusercontent.com/nextleveln87-bot/Kairo-music/main/website/version.json`; update that file in the repository when publishing newer versions.
 
 ## Connect Adsterra or Monetag
 

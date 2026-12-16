@@ -335,7 +335,7 @@ private fun AboutAppCard() {
     Spacer(Modifier.height(4.dp))
 
     Text(
-      text = if (rotation <= 90f) "Pulse Music" else "Developed by Aditya",
+      text = if (rotation <= 90f) "Kairo Music" else "Developed by Aditya",
       style = MaterialTheme.typography.titleLarge,
       fontWeight = FontWeight.Bold,
       color = MaterialTheme.colorScheme.onSurface,

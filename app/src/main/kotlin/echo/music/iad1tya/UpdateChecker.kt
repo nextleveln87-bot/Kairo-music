@@ -27,7 +27,8 @@ private data class PulseUpdate(
 )
 
 private object PulseUpdateChecker {
-  private const val VERSION_URL = "https://pulsemusic.vercel.app/version.json"
+  private const val VERSION_URL =
+    "https://raw.githubusercontent.com/nextleveln87-bot/Kairo-music/main/website/version.json"
 
   suspend fun check(): PulseUpdate? =
     withContext(Dispatchers.IO) {
@@ -78,7 +79,7 @@ fun PulseUpdateCheckerDialog(enabled: Boolean) {
     AlertDialog(
       onDismissRequest = { update = null },
       title = { Text("Update Available") },
-      text = { Text("Pulse Music ${availableUpdate.versionName} is ready to download.") },
+      text = { Text("Kairo Music ${availableUpdate.versionName} is ready to download.") },
       confirmButton = {
         TextButton(
           onClick = {

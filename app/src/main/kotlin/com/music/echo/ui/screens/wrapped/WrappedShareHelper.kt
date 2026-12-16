@@ -181,7 +181,7 @@ object WrappedShareHelper {
       bitmap = bitmap,
       fileName = "echo_wrapped_${data.yearLabel}",
       caption =
-        "My ${data.yearLabel} Wrapped on Pulse Music\n" +
+        "My ${data.yearLabel} Wrapped on Kairo Music\n" +
           "Top song: ${data.topSong?.title ?: "-"}\n" +
           "Top artist: ${data.topArtist?.title ?: "-"}",
     )

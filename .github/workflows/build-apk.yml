@@ -47,6 +47,6 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: pulse-music-universal-gms-debug
+          name: kairo-music-universal-gms-debug
           path: app/build/outputs/apk/universalGms/debug/*.apk
           if-no-files-found: error
