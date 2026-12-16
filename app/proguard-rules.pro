@@ -17,12 +17,6 @@
 
 # Serialization and Ktor payloads are inspected or instantiated from generated serializers.
 -keep @kotlinx.serialization.Serializable class * { *; }
--keepclassmembers class ** {
-    kotlinx.serialization.KSerializer<?> serializer(...);
-}
--keepclassmembers class **$Companion {
-    kotlinx.serialization.KSerializer<?> serializer(...);
-}
 
 # Room's generated adapters and entity metadata are needed for reflective database mapping.
 -keep @androidx.room.Entity class * { *; }
