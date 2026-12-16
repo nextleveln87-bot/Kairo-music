@@ -79,7 +79,7 @@ jobs:
           done | grep -F "Lecho/music/iad1tya/App;"
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: kairo-music-universal-gms-debug
           path: app/build/outputs/apk/universalGms/debug/*.apk
