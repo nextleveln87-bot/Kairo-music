@@ -117,7 +117,7 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import echo.music.iad1tya.LocalListenTogetherManager
 import echo.music.iad1tya.LocalPlayerConnection
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.constants.ListItemHeight
 import echo.music.iad1tya.constants.PlayerBackgroundStyle
 import echo.music.iad1tya.constants.QueueEditLockKey

@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.constants.*
 import echo.music.iad1tya.ui.component.*
 import echo.music.iad1tya.utils.rememberEnumPreference

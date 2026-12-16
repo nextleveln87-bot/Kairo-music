@@ -109,7 +109,7 @@ import coil3.toBitmap
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalListenTogetherManager
 import echo.music.iad1tya.LocalPlayerConnection
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.api.KiloPreset
 import echo.music.iad1tya.constants.AiProviderKey
 import echo.music.iad1tya.constants.AutoTranslateKey

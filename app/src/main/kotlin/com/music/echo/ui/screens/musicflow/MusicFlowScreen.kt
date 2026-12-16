@@ -81,7 +81,7 @@ import echo.music.iad1tya.LocalDownloadUtil
 import echo.music.iad1tya.LocalExpandPlayer
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.LocalSyncUtils
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.db.MusicDatabase
 import echo.music.iad1tya.db.entities.LyricsEntity
 import echo.music.iad1tya.db.entities.Song

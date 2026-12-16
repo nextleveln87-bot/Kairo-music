@@ -12,7 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import java.net.URL
 import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers

@@ -8,7 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 
 @OptIn(ExperimentalTextApi::class)
 val GoogleSansFontFamily =

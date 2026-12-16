@@ -37,7 +37,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import kotlin.math.roundToInt
 

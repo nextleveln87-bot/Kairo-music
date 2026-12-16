@@ -92,7 +92,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.constants.AppBarHeight
 import echo.music.iad1tya.constants.ListThumbnailSize
 import echo.music.iad1tya.constants.ThumbnailCornerRadius

@@ -2,7 +2,7 @@ package echo.music.iad1tya.utils
 
 import android.content.Context
 import echo.music.iad1tya.BuildConfig
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.constants.DiscordActivityButton1CustomUrlKey
 import echo.music.iad1tya.constants.DiscordActivityButton1EnabledKey
 import echo.music.iad1tya.constants.DiscordActivityButton1LabelKey

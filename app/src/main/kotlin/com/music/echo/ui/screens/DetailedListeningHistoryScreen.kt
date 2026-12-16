@@ -15,7 +15,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.LocalAlbumsGrid
 import echo.music.iad1tya.ui.component.LocalArtistsGrid

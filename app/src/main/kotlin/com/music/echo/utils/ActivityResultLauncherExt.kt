@@ -4,7 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import timber.log.Timber
 
 fun <I> ActivityResultLauncher<I>.launchSafely(

@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.innertube.utils.parseCookieString
 import echo.music.iad1tya.BuildConfig
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.constants.AccountEmailKey
 import echo.music.iad1tya.constants.AudioQuality
 import echo.music.iad1tya.constants.AudioQualityKey
@@ -199,7 +199,7 @@ fun SettingDialoge(
                 title = { Text("Extensions") },
                 description = { Text("Manage third-party content plugins") },
                 icon =
-                  androidx.compose.ui.res.painterResource(echo.music.iad1tya.R.drawable.extension),
+                  androidx.compose.ui.res.painterResource(com.custom.musicplayer.R.drawable.extension),
                 onClick = {
                   onDismissRequest()
                   onNavigate("settings/extensions")

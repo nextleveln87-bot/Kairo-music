@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 
 class AdaptiveQueueWidgetService : RemoteViewsService() {
 

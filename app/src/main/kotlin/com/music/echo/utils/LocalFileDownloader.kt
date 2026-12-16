@@ -7,7 +7,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.documentfile.provider.DocumentFile
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient

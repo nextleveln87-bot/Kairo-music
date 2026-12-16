@@ -52,7 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import kotlin.math.absoluteValue
 import kotlin.math.max
 import kotlin.math.sin

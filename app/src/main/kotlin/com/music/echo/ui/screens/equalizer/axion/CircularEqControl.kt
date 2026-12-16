@@ -21,7 +21,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos

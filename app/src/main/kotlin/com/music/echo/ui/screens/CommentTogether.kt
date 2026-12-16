@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import echo.music.iad1tya.LocalListenTogetherManager
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.listentogether.ChatMessagePayload
 import echo.music.iad1tya.listentogether.RepliedMessage
 import echo.music.iad1tya.ui.utils.safeOpenUri

@@ -31,7 +31,7 @@ import androidx.navigation.NavController
 import com.music.echo.ui.screens.wrapped.WrappedHistoryStore
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.constants.DisableScreenshotKey
 import echo.music.iad1tya.constants.PauseListenHistoryKey
 import echo.music.iad1tya.constants.PauseSearchHistoryKey

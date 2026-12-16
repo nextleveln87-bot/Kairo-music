@@ -2,7 +2,7 @@ package echo.music.iad1tya.echomusic.updater.downloadmanager
 
 import android.content.Context
 import android.os.Environment
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection

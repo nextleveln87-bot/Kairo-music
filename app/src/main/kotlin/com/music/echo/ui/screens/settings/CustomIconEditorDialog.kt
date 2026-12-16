@@ -35,7 +35,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.ui.component.DefaultDialog
 import echo.music.iad1tya.utils.computeIconTransform
 

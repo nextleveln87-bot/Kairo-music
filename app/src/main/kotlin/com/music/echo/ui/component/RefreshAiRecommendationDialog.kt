@@ -12,7 +12,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.ai.AiRecommendationHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

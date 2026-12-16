@@ -33,7 +33,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.api.AimlApiPreset
 import echo.music.iad1tya.api.DeepLService
 import echo.music.iad1tya.api.KiloPreset

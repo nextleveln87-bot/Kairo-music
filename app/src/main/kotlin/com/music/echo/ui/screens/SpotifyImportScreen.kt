@@ -36,7 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.spotifyimport.SpotifyImportProgressUi
 import echo.music.iad1tya.spotifyimport.SpotifyImportSourceType
 import echo.music.iad1tya.spotifyimport.SpotifyImportSourceUi

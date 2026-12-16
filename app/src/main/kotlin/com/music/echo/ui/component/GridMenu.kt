@@ -32,7 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.media3.exoplayer.offline.Download
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.utils.makeTimeString
 
 val GridMenuItemHeight = 108.dp

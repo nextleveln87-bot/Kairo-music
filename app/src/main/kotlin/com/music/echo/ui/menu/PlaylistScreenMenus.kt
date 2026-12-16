@@ -13,7 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.exoplayer.offline.Download
 import echo.music.iad1tya.LocalListenTogetherManager
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.db.entities.Playlist
 import echo.music.iad1tya.db.entities.PlaylistSong
 import echo.music.iad1tya.ui.component.Material3MenuGroup

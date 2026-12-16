@@ -30,7 +30,7 @@ import coil3.request.crossfade
 import coil3.toBitmap
 import dagger.hilt.android.qualifiers.ApplicationContext
 import echo.music.iad1tya.MainActivity
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.db.MusicDatabase
 import javax.inject.Inject
 import javax.inject.Singleton

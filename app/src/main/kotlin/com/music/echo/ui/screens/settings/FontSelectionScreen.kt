@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.music.echo.ui.components.AnimatedRadioButton
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.constants.AppFont
 import echo.music.iad1tya.constants.CustomFontPathKey
 import echo.music.iad1tya.constants.SelectedFontKey

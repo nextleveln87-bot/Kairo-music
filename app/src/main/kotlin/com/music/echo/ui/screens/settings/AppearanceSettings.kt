@@ -82,7 +82,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.navigation.NavController
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.constants.AlbumArtThemeRecoloringKey
 import echo.music.iad1tya.constants.AppFont
 import echo.music.iad1tya.constants.AppIconTypeKey
@@ -1172,19 +1172,19 @@ fun AppearanceSettings(
                   )
                   add(
                     Material3SettingsItem(
-                      icon = painterResource(echo.music.iad1tya.R.drawable.alphabet_cyrillic),
-                      title = { Text(stringResource(echo.music.iad1tya.R.string.app_font)) },
+                      icon = painterResource(com.custom.musicplayer.R.drawable.alphabet_cyrillic),
+                      title = { Text(stringResource(com.custom.musicplayer.R.string.app_font)) },
                       trailingContent = {
                         val fontLabel =
                           when (AppFont.fromValue(selectedFontValue)) {
-                            AppFont.SYSTEM -> stringResource(echo.music.iad1tya.R.string.font_system)
+                            AppFont.SYSTEM -> stringResource(com.custom.musicplayer.R.string.font_system)
                             AppFont.GOOGLE_SANS ->
-                              stringResource(echo.music.iad1tya.R.string.font_google_sans)
-                            AppFont.SANS_FLEX -> stringResource(echo.music.iad1tya.R.string.font_sans_flex)
-                            AppFont.OUTFIT -> stringResource(echo.music.iad1tya.R.string.font_outfit)
+                              stringResource(com.custom.musicplayer.R.string.font_google_sans)
+                            AppFont.SANS_FLEX -> stringResource(com.custom.musicplayer.R.string.font_sans_flex)
+                            AppFont.OUTFIT -> stringResource(com.custom.musicplayer.R.string.font_outfit)
                             AppFont.PLUS_JAKARTA_SANS ->
-                              stringResource(echo.music.iad1tya.R.string.font_plus_jakarta_sans)
-                            AppFont.CUSTOM -> stringResource(echo.music.iad1tya.R.string.font_custom)
+                              stringResource(com.custom.musicplayer.R.string.font_plus_jakarta_sans)
+                            AppFont.CUSTOM -> stringResource(com.custom.musicplayer.R.string.font_custom)
                           }
                         Text(fontLabel)
                       },

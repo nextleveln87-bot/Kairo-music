@@ -60,7 +60,7 @@ import androidx.core.net.toUri
 import androidx.navigation.NavController
 import com.music.innertube.models.IpVersion
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.constants.AlbumCanvasEnabledKey
 import echo.music.iad1tya.constants.AppLanguageKey
 import echo.music.iad1tya.constants.ContentCountryKey

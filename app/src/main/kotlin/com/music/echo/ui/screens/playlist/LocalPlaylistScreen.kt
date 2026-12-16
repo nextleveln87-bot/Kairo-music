@@ -123,7 +123,7 @@ import echo.music.iad1tya.LocalDownloadUtil
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.LocalSyncUtils
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.constants.DarkModeKey
 import echo.music.iad1tya.constants.PlaylistEditLockKey
 import echo.music.iad1tya.constants.PlaylistSongSortDescendingKey

@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.music.innertube.YouTube
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.models.MediaMetadata
 import echo.music.iad1tya.utils.Wikipedia
 import kotlinx.coroutines.Dispatchers

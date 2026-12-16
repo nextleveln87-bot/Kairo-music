@@ -20,7 +20,7 @@ import androidx.navigation.NavController
 import com.music.echo.extensions.AddonEndpoint
 import com.music.echo.extensions.ExtensionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.constants.JioSaavnSourceEnabledKey
 import echo.music.iad1tya.constants.MonochromeSourceEnabledKey
 import echo.music.iad1tya.constants.PreferExtensionAudioKey
@@ -292,7 +292,7 @@ fun ExtensionSettingsScreen(
                     Icon(
                       painter =
                         androidx.compose.ui.res.painterResource(
-                          echo.music.iad1tya.R.drawable.extension,
+                          com.custom.musicplayer.R.drawable.extension,
                         ),
                       contentDescription = null,
                       tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -302,7 +302,7 @@ fun ExtensionSettingsScreen(
                     Icon(
                       painter =
                         androidx.compose.ui.res.painterResource(
-                          echo.music.iad1tya.R.drawable.extension,
+                          com.custom.musicplayer.R.drawable.extension,
                         ),
                       contentDescription = null,
                       tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -388,7 +388,7 @@ fun ExtensionSettingsScreen(
           onLongClick = navController::backToMain,
         ) {
           Icon(
-            painterResource(echo.music.iad1tya.R.drawable.arrow_back),
+            painterResource(com.custom.musicplayer.R.drawable.arrow_back),
             contentDescription = null,
           )
         }

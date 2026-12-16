@@ -48,7 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.ui.component.backdrop.backdrops.layerBackdrop
 import echo.music.iad1tya.ui.component.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.delay

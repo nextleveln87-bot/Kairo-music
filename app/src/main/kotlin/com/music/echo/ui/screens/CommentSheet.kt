@@ -56,7 +56,7 @@ import coil3.compose.AsyncImage
 import com.music.innertube.YouTube
 import com.music.innertube.models.comment.CommentRenderer
 import com.music.innertube.models.comment.CommentThreadRenderer
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import kotlinx.coroutines.launch
 
 @OptIn(

@@ -74,7 +74,7 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import coil3.compose.AsyncImage
 import echo.music.iad1tya.BuildConfig
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.echomusic.updater.downloadmanager.DownloadNotificationManager
 import echo.music.iad1tya.echomusic.updater.downloadmanager.UpdateDownloadWorker
 import echo.music.iad1tya.ui.component.AnimatedActionButton

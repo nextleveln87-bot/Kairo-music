@@ -48,7 +48,7 @@ import com.music.innertube.YouTube
 import com.music.innertube.models.MediaInfo
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalPlayerConnection
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.db.entities.FormatEntity
 import echo.music.iad1tya.db.entities.Song
 import echo.music.iad1tya.ui.component.LocalBottomSheetPageState

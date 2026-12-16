@@ -56,7 +56,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import echo.music.dsp.audio.ReverbPreset
 import echo.music.dsp.controller.DspController
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.constants.DspReverbPresetKey
 import echo.music.iad1tya.constants.DspReverbRoomSizeKey
 import echo.music.iad1tya.constants.DspReverbWetKey

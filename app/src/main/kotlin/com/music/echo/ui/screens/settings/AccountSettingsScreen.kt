@@ -35,7 +35,7 @@ import coil3.compose.AsyncImage
 import com.music.innertube.YouTube
 import com.music.innertube.utils.parseCookieString
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 import echo.music.iad1tya.constants.*
 import echo.music.iad1tya.constants.SavedAccountsKey
 import echo.music.iad1tya.models.AccountData

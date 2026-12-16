@@ -27,7 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import echo.music.iad1tya.R
+import com.custom.musicplayer.R
 
 data class LinkSegment(
   val text: String,
