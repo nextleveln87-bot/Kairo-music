@@ -602,7 +602,7 @@ object WrappedAnalytics {
       matchedSignals = signals,
       atmosphere = atmosphere,
       provenanceNote =
-        "Echo Music does not track GPS history — destination matched from your genres, peak hours, and $regionLabel setting.",
+        "Pulse Music does not track GPS history — destination matched from your genres, peak hours, and $regionLabel setting.",
     )
   }
 
@@ -647,7 +647,7 @@ object WrappedAnalytics {
       title = title,
       subtitle = subtitle,
       editionLabel = "${yearLabel.uppercase()} COLLECTOR'S EDITION",
-      authorLabel = authorName?.takeIf { it.isNotBlank() } ?: "You & Echo Music",
+      authorLabel = authorName?.takeIf { it.isNotBlank() } ?: "You & Pulse Music",
       chapterCount = activeMonthsCount.coerceAtLeast(1),
       pageCount = uniqueSongsCount.coerceAtLeast(1),
       blurb =

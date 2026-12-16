@@ -1251,7 +1251,7 @@ fun PlayerSettings(
             title = { Text("Echo Connect (LAN Sync)") },
             description = {
               Text(
-                "Discover Echo Music Desktop on your Wi-Fi for playback handoff, remote control, and podcast sync",
+                "Discover Pulse Music Desktop on your Wi-Fi for playback handoff, remote control, and podcast sync",
               )
             },
             trailingContent = {

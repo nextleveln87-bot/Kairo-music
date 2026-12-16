@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101114">
+    <meta name="description" content="Pulse Music is an open-source Android music player.">
+    <title>Pulse Music</title>
+    <style>
+      :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #101114; color: #f5f5f7; }
+      * { box-sizing: border-box; }
+      body { margin: 0; line-height: 1.65; }
+      a { color: #b7a5ff; }
+      .wrap { width: min(100% - 2rem, 960px); margin: auto; }
+      header { padding: 1.25rem 0; border-bottom: 1px solid #292a31; }
+      header .wrap, footer .wrap { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+      .brand { color: #fff; font-weight: 800; text-decoration: none; letter-spacing: .04em; }
+      main { padding: 4rem 0 3rem; }
+      .hero { text-align: center; padding: 2rem 0 3rem; }
+      .eyebrow { color: #b7a5ff; text-transform: uppercase; letter-spacing: .14em; font-size: .8rem; font-weight: 700; }
+      h1 { font-size: clamp(2.5rem, 8vw, 5rem); line-height: 1.05; margin: .5rem 0 1rem; }
+      h2 { margin-top: 2.5rem; }
+      .muted { color: #b8bac5; }
+      .button { display: inline-block; margin-top: 1rem; padding: .85rem 1.4rem; border-radius: 999px; background: #b7a5ff; color: #171322; text-decoration: none; font-weight: 800; }
+      .ad-slot { min-height: 90px; max-width: 728px; margin: 1rem auto; border: 1px dashed #3b3c45; border-radius: 12px; }
+      .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; padding: 0; list-style: none; }
+      .features li, .panel { padding: 1.2rem; background: #191a20; border: 1px solid #292a31; border-radius: 16px; }
+      .features strong { display: block; margin-bottom: .35rem; }
+      ol { padding-left: 1.3rem; }
+      footer { padding: 1.5rem 0; border-top: 1px solid #292a31; color: #b8bac5; }
+      @media (max-width: 520px) { header .wrap, footer .wrap { align-items: flex-start; flex-direction: column; } main { padding-top: 2rem; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap"><a class="brand" href="/">PULSE MUSIC</a><a href="privacy.html">Privacy</a></div>
+    </header>
+    <main class="wrap">
+      <section class="hero">
+        <p class="eyebrow">Open-source Android music player</p>
+        <h1>Find your rhythm.</h1>
+        <p class="muted">A personal music listening experience with a clean interface, library tools, and playback features.</p>
+        <div id="ad-slot-top" class="ad-slot">
+          <!-- Add the approved Adsterra/Monetag ad script for the top placement here. -->
+        </div>
+        <a class="button" href="YOUR_GITHUB_RELEASE_APK_URL">Download APK</a>
+        <p class="muted">Install from the official GitHub Releases page.</p>
+      </section>
+
+      <section aria-labelledby="features">
+        <h2 id="features">Features</h2>
+        <ul class="features">
+          <li><strong>Music playback</strong>Enjoy an organized listening experience with a customizable player.</li>
+          <li><strong>Your library</strong>Browse, sort, and manage your music collection and playlists.</li>
+          <li><strong>Offline listening</strong>Use supported downloads and local audio features where available.</li>
+          <li><strong>Open source</strong>Review the code and follow development on GitHub.</li>
+        </ul>
+      </section>
+      <div id="ad-slot-bottom" class="ad-slot">
+        <!-- Add the approved Adsterra/Monetag ad script for the bottom placement here. -->
+      </div>
+
+      <section>
+        <h2>How to Install APK on Android</h2>
+        <div class="panel">
+          <ol>
+            <li>Download the APK from the official GitHub Releases link above.</li>
+            <li>Open the downloaded file. If prompted, allow your browser or file manager to install unknown apps.</li>
+            <li>Review the installer prompt and tap <strong>Install</strong>.</li>
+            <li>After installation, you can turn off the “Install unknown apps” permission again.</li>
+          </ol>
+          <p class="muted">Only install APKs from a source you trust. Android may warn you because the app was installed outside Google Play.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Changelog</h2>
+        <div class="panel">
+          <strong>1.0.0</strong>
+          <p class="muted">Pulse Music branding, a website-based update check, and release/download information.</p>
+        </div>
+      </section>
+    </main>
+    <footer><div class="wrap"><span>Pulse Music</span><a href="privacy.html">Privacy Policy</a></div></footer>
+  </body>
+</html>

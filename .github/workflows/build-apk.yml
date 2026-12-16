@@ -1,0 +1,52 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Configure SDK and optional Firebase build
+        shell: bash
+        run: |
+          echo "SETUP.md requires JDK 21 and documents assembleUniversalGmsDebug."
+          echo "app/build.gradle.kts uses sdk.dir from local.properties and only applies Google Services when app/google-services.json exists."
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+
+          if [[ -f app/google-services.json ]] &&
+             ! jq -e '.client[].client_info.android_client_info.package_name == "com.custom.musicplayer"' app/google-services.json >/dev/null; then
+            echo "Removing Firebase config registered for a different Android package; Firebase is optional per SETUP.md."
+            rm app/google-services.json
+          fi
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Build universal GMS debug APK
+        run: ./gradlew --no-daemon assembleUniversalGmsDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pulse-music-universal-gms-debug
+          path: app/build/outputs/apk/universalGms/debug/*.apk
+          if-no-files-found: error

@@ -31,12 +31,12 @@ if (hasGoogleServicesConfig) {
 }
 
 android {
-  namespace = "echo.music.iad1tya"
+  namespace = "com.custom.musicplayer"
   compileSdk = 37
   ndkVersion = "28.2.13676358"
 
   defaultConfig {
-    applicationId = vivoIslandPackage ?: "echo.music.iad1tya"
+    applicationId = "com.custom.musicplayer"
     minSdk = 26
     targetSdk = 36
     versionCode = 173
