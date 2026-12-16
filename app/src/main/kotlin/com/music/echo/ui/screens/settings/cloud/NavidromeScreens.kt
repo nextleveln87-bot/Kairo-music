@@ -30,7 +30,7 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.music.echo.cloud.NavidromePlaylist
 import com.music.echo.cloud.NavidromeRepository
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)

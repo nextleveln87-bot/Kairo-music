@@ -111,10 +111,10 @@ and Jetpack Compose. It retains the upstream playback, provider, and account
 flows while adding Kairo branding and cloud APK builds. Preserve upstream
 copyright notices and the GPL-3.0 license when changing or redistributing it.
 
-The app module namespace and application ID are `com.custom.musicplayer`.
-Kotlin source packages intentionally remain `echo.music.iad1tya` for
-compatibility. It ships as a **GMS** build variant (Google Cast + Firebase
-enabled); see "Build variants" below.
+The app module namespace is `echo.music.iad1tya`; the rebranded application ID
+is `com.kairomusic.app`. Kotlin source packages intentionally remain
+`echo.music.iad1tya` for compatibility. It ships as a **GMS** build variant
+(Google Cast + Firebase enabled); see "Build variants" below.
 
 ## Tech stack
 

@@ -36,7 +36,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.*
 import echo.music.iad1tya.db.entities.Song
 import echo.music.iad1tya.discord.DiscordOAuthRepository

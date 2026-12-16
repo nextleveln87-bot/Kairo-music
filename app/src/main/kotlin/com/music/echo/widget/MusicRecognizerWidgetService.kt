@@ -26,7 +26,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import echo.music.iad1tya.MainActivity
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.db.DatabaseDao
 import echo.music.iad1tya.db.entities.RecognitionHistory
 import echo.music.iad1tya.recognition.MusicRecognitionService

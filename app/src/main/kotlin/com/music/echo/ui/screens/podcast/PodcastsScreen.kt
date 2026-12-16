@@ -53,7 +53,7 @@ import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.ThumbnailCornerRadius
 import echo.music.iad1tya.extensions.toMediaItem
 import echo.music.iad1tya.models.toMediaMetadata

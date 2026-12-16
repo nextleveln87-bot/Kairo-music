@@ -58,7 +58,7 @@ import com.music.innertube.utils.YouTubeUrlParser
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.SuggestionItemHeight
 import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.queues.YouTubeQueue

@@ -87,7 +87,7 @@ import coil3.compose.AsyncImage
 import echo.music.iad1tya.LocalDownloadUtil
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.DownloadedSongSortDescendingKey
 import echo.music.iad1tya.constants.DownloadedSongSortTypeKey
 import echo.music.iad1tya.constants.HideExplicitKey

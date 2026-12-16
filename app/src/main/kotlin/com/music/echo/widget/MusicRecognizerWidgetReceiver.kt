@@ -13,7 +13,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import echo.music.iad1tya.MainActivity
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.recognition.MusicRecognitionService
 import echo.music.iad1tya.widget.MusicRecognizerWidgetService.Companion.ALBUM_ART_CACHE_FILE
 import echo.music.iad1tya.widget.MusicRecognizerWidgetService.Companion.PREFS_NAME

@@ -45,7 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.viewmodels.GenerateUiState
 import echo.music.iad1tya.viewmodels.GenerateViewModel
 import kotlinx.coroutines.Dispatchers

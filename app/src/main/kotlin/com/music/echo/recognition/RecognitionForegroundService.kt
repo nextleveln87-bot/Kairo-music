@@ -15,7 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.music.shazamkit.models.RecognitionResult
 import com.music.shazamkit.models.RecognitionStatus
 import echo.music.iad1tya.MainActivity
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.CoroutineScope

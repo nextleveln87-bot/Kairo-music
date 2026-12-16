@@ -25,7 +25,7 @@
 - [ ] Replace `YOUR_CONTACT_EMAIL` in `website/privacy.html` with a monitored address and make sure the policy matches the app’s actual data, analytics, permissions, and ad-provider practices.
 - [ ] `website/version.json` starts synchronized with app version code `173` and name `1.4.12`. When you publish version code `174`, update `latestVersionCode` to `174` and set the matching `latestVersionName`.
 - [ ] Set `latestVersionName` and ensure `downloadPage` points to the release/download page you want the app to open.
-- [ ] Confirm OAuth/Firebase providers are registered for package ID `com.custom.musicplayer` before distributing. The source authentication flows were left unchanged, but providers may bind credentials or redirects to the old package ID.
+- [ ] Confirm OAuth/Firebase providers are registered for package ID `com.kairomusic.app` before distributing. The source authentication flows were left unchanged, but providers may bind credentials or redirects to the package ID.
 - [ ] Update translated resource copies before distributing in those locales; the product-name substitutions in this change cover the default English strings and visible English labels.
 - [ ] Preserve the repository's GPL-3.0 license and attribution when publishing this derivative.
 - [ ] Configure a release signing key in Android Studio. Keep the keystore and passwords private and backed up; do not commit them to GitHub.

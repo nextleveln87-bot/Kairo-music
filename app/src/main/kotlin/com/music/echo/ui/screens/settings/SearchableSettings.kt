@@ -3,7 +3,7 @@ package echo.music.iad1tya.ui.screens.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import echo.music.iad1tya.BuildConfig
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 
 data class SearchableSetting(
   val title: String,

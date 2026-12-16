@@ -21,7 +21,7 @@ import com.music.innertube.pages.HomePage
 import com.music.innertube.utils.completed
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.BlockedArtistsKey
 import echo.music.iad1tya.constants.DislikedSongsKey
 import echo.music.iad1tya.constants.HideExplicitKey

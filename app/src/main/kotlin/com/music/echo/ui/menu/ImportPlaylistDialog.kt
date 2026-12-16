@@ -12,7 +12,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import echo.music.iad1tya.LocalDatabase
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.db.entities.PlaylistEntity
 import echo.music.iad1tya.ui.component.TextFieldDialog
 import kotlinx.coroutines.Dispatchers

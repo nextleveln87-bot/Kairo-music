@@ -37,9 +37,10 @@ an Actions artifact.
 ## Upstream attribution
 
 Kairo is a fork, not a clean-room reimplementation. The original source,
-copyright notices, and GPL-3.0 license are retained. The app's package
-namespace is `com.custom.musicplayer`; its Kotlin source still uses the
-upstream package structure for compatibility.
+copyright notices, and GPL-3.0 license are retained. The app's Android namespace is `echo.music.iad1tya` and application ID is
+`com.kairomusic.app`; Kotlin source retains the upstream package structure for
+compatibility. This package ID is distinct from earlier test APKs, so remove an
+older Kairo test build before installing this one.
 
 | Project | Attribution |
 | --- | --- |

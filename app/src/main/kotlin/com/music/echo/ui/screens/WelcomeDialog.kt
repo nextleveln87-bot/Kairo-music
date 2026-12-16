@@ -31,7 +31,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import echo.music.iad1tya.BuildConfig
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 
 @Composable
 fun WelcomeDialog(onDismissRequest: () -> Unit) {

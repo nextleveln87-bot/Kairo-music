@@ -14,7 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 
 @Composable
 fun SeekButtons(enabled: Boolean, color: Color, onSeek: (Long) -> Unit) {

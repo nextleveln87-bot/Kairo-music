@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.EnableLastFMScrobblingKey
 import echo.music.iad1tya.constants.LastFMSessionKey
 import echo.music.iad1tya.constants.LastFMUseNowPlaying
@@ -269,7 +269,7 @@ fun LastFMSettingsScreen(navController: NavController) {
       androidx.compose.material3.TopAppBar(
         title = {
           androidx.compose.material3.Text(
-            androidx.compose.ui.res.stringResource(com.custom.musicplayer.R.string.lastfm_integration),
+            androidx.compose.ui.res.stringResource(echo.music.iad1tya.R.string.lastfm_integration),
           )
         },
         navigationIcon = {
@@ -278,7 +278,7 @@ fun LastFMSettingsScreen(navController: NavController) {
             onLongClick = navController::backToMain,
           ) {
             androidx.compose.material3.Icon(
-              androidx.compose.ui.res.painterResource(com.custom.musicplayer.R.drawable.arrow_back),
+              androidx.compose.ui.res.painterResource(echo.music.iad1tya.R.drawable.arrow_back),
               contentDescription = null,
             )
           }

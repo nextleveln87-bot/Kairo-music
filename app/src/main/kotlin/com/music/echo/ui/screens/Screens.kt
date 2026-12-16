@@ -3,7 +3,7 @@ package echo.music.iad1tya.ui.screens
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 
 @Immutable
 sealed class Screens(

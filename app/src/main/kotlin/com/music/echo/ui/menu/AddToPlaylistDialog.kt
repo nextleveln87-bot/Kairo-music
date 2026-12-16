@@ -36,7 +36,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.music.innertube.YouTube
 import com.music.innertube.utils.parseCookieString
 import echo.music.iad1tya.LocalDatabase
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AddToPlaylistSortDescendingKey
 import echo.music.iad1tya.constants.AddToPlaylistSortTypeKey
 import echo.music.iad1tya.constants.InnerTubeCookieKey

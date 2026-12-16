@@ -48,7 +48,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.ArtistFilter
 import echo.music.iad1tya.constants.ArtistFilterKey
 import echo.music.iad1tya.constants.ArtistSortDescendingKey

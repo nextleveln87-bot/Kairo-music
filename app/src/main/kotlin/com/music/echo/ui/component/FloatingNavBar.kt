@@ -208,7 +208,7 @@ fun AppFloatingNavBar(
           },
           icon = {
             Icon(
-              painter = painterResource(com.custom.musicplayer.R.drawable.mic),
+              painter = painterResource(echo.music.iad1tya.R.drawable.mic),
               contentDescription = musicRecognitionContentDescription,
               tint = unselectedContentColor,
             )

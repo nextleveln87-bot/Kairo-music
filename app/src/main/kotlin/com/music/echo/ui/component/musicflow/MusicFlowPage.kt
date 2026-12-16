@@ -66,7 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.exoplayer.offline.Download
 import coil3.compose.AsyncImage
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.lyrics.LyricsUtils.parseLyrics
 import echo.music.iad1tya.musicflow.MusicFlowItem
 import echo.music.iad1tya.ui.component.shimmer.ShimmerHost

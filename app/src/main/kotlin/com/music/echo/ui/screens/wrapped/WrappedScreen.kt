@@ -91,7 +91,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.music.innertube.models.WatchEndpoint
 import echo.music.iad1tya.LocalPlayerConnection
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.queues.YouTubeQueue
 import kotlin.math.sin

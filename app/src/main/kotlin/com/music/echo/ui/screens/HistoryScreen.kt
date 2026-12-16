@@ -59,7 +59,7 @@ import com.music.innertube.utils.parseCookieString
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.HistorySource
 import echo.music.iad1tya.constants.InnerTubeCookieKey
 import echo.music.iad1tya.extensions.metadata

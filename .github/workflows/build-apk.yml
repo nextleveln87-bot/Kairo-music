@@ -35,7 +35,7 @@ jobs:
           printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
 
           if [[ -f app/google-services.json ]] &&
-             ! jq -e '.client[].client_info.android_client_info.package_name == "com.custom.musicplayer"' app/google-services.json >/dev/null; then
+             ! jq -e '.client[].client_info.android_client_info.package_name == "com.kairomusic.app"' app/google-services.json >/dev/null; then
             echo "Removing Firebase config registered for a different Android package; Firebase is optional per SETUP.md."
             rm app/google-services.json
           fi
@@ -59,6 +59,24 @@ jobs:
 
       - name: Build universal GMS debug APK
         run: ./gradlew --no-daemon assembleUniversalGmsDebug
+
+      - name: Verify APK manifest and application class
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find app/build/outputs/apk/universalGms/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$apk"
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$build_tools/aapt2" dump badging "$apk" | grep -F "package: name='com.kairomusic.app.debug'"
+
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > merged-manifest.xml
+          grep -F 'android:name="echo.music.iad1tya.App"' merged-manifest.xml
+
+          dex_dir="$(mktemp -d)"
+          unzip -q "$apk" 'classes*.dex' -d "$dex_dir"
+          for dex in "$dex_dir"/classes*.dex; do
+            "$build_tools/dexdump" "$dex"
+          done | grep -F "Lecho/music/iad1tya/App;"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

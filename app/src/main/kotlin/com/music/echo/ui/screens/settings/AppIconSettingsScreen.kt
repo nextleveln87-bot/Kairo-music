@@ -58,7 +58,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.navigation.NavController
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AppIconTypeKey
 import echo.music.iad1tya.utils.AppIconType
 import echo.music.iad1tya.utils.CustomIconShortcut

@@ -31,12 +31,12 @@ if (hasGoogleServicesConfig) {
 }
 
 android {
-  namespace = "com.custom.musicplayer"
+  namespace = "echo.music.iad1tya"
   compileSdk = 37
   ndkVersion = "28.2.13676358"
 
   defaultConfig {
-    applicationId = "com.custom.musicplayer"
+    applicationId = "com.kairomusic.app"
     minSdk = 26
     targetSdk = 36
     versionCode = 173

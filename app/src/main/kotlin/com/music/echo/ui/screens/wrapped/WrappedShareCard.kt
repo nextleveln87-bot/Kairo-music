@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 
 enum class WrappedCardLayout(val displayName: String) {
   LISTS("Top lists"),

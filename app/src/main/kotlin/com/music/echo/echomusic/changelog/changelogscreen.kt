@@ -66,7 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import echo.music.iad1tya.BuildConfig
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.component.parseMarkdown
 import echo.music.iad1tya.ui.utils.safeOpenUri
 import java.io.File

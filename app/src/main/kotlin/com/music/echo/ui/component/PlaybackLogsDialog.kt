@@ -31,7 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.utils.PlaybackLogEntry
 import echo.music.iad1tya.utils.PlaybackLogLevel
 

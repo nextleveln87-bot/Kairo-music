@@ -30,7 +30,7 @@ import com.music.innertube.models.ArtistItem
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalListenTogetherManager
 import echo.music.iad1tya.LocalPlayerConnection
-import com.custom.musicplayer.R
+import echo.music.iad1tya.R
 import echo.music.iad1tya.db.entities.ArtistEntity
 import echo.music.iad1tya.db.entities.SpeedDialItem
 import echo.music.iad1tya.playback.queues.YouTubeQueue

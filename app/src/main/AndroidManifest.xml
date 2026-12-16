@@ -65,7 +65,7 @@
 
 
     <application
-        android:name=".App"
+        android:name="echo.music.iad1tya.App"
         android:allowBackup="true"
         android:appCategory="audio"
         android:banner="@mipmap/tv_banner"
@@ -744,7 +744,7 @@
 
 
         <activity
-            android:name="com.music.echo.discord.DiscordOAuthCallbackActivity"
+            android:name="echo.music.iad1tya.discord.DiscordOAuthCallbackActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:noHistory="true">
