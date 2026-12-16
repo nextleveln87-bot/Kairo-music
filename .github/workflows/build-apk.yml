@@ -1,10 +1,13 @@
-name: Build Android APK
+name: Build Kairo Music Release APKs
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+    paths-ignore:
+      - "docs/**"
+      - "README.md"
 
 permissions:
   contents: read
@@ -12,6 +15,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_FILE_SECRET: ${{ secrets.KEYSTORE_FILE }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -27,60 +35,77 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Configure SDK and optional Firebase build
-        shell: bash
-        run: |
-          echo "SETUP.md requires JDK 21 and documents assembleUniversalGmsDebug."
-          echo "app/build.gradle.kts uses sdk.dir from local.properties and only applies Google Services when app/google-services.json exists."
-          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
-
-          if [[ -f app/google-services.json ]] &&
-             ! jq -e '.client[].client_info.android_client_info.package_name == "com.kairomusic.app"' app/google-services.json >/dev/null; then
-            echo "Removing Firebase config registered for a different Android package; Firebase is optional per SETUP.md."
-            rm app/google-services.json
-          fi
-
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
-
-      - name: Create temporary debug signing key
-        shell: bash
-        run: |
-          mkdir -p "$HOME/.android"
-          keytool -genkeypair -v \
-            -keystore "$HOME/.android/debug.keystore" \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -dname "CN=Android Debug,O=Android,C=US" \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000
-
-      - name: Build universal GMS debug APK
-        run: ./gradlew --no-daemon assembleUniversalGmsDebug
-
-      - name: Verify APK manifest and application class
+      - name: Configure SDK and release signing
         shell: bash
         run: |
           set -euo pipefail
-          apk="$(find app/build/outputs/apk/universalGms/debug -maxdepth 1 -name '*.apk' -print -quit)"
-          test -n "$apk"
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+
+          if [[ -n "$KEYSTORE_FILE_SECRET" && -n "$KEYSTORE_PASSWORD" && -n "$KEY_ALIAS" && -n "$KEY_PASSWORD" ]]; then
+            echo "$KEYSTORE_FILE_SECRET" | base64 --decode > "$RUNNER_TEMP/kairo-release.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/kairo-release.jks" >> "$GITHUB_ENV"
+            echo "Using the configured permanent release signing key."
+          else
+            echo "::warning::Permanent release signing secrets are incomplete. This APK uses a temporary key and is not suitable for stable public updates. Configure KEYSTORE_FILE (base64 JKS), KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD before public launch."
+            keytool -genkeypair -v \
+              -keystore "$RUNNER_TEMP/kairo-temporary-release.jks" \
+              -storepass kairo-temporary \
+              -alias kairo-release \
+              -keypass kairo-temporary \
+              -dname "CN=Niraj Patil, O=Kairo Music, C=US" \
+              -keyalg RSA \
+              -keysize 3072 \
+              -validity 10000
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/kairo-temporary-release.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=kairo-temporary" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=kairo-release" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=kairo-temporary" >> "$GITHUB_ENV"
+          fi
+
+          version_name="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          test -n "$version_name"
+          echo "KAIRO_VERSION_NAME=$version_name" >> "$GITHUB_ENV"
+
+      - name: Build arm64 and universal GMS release APKs
+        run: ./gradlew --no-daemon --stacktrace assembleArm64GmsRelease assembleUniversalGmsRelease
+
+      - name: Verify release manifests and Application classes
+        shell: bash
+        run: |
+          set -euo pipefail
           build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-          "$build_tools/aapt2" dump badging "$apk" | grep -F "package: name='com.kairomusic.app.debug'"
+          apk_analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          mkdir -p release-artifacts
 
-          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > merged-manifest.xml
-          grep -F 'android:name="echo.music.iad1tya.App"' merged-manifest.xml
+          verify_apk() {
+            local apk="$1"
+            local suffix="$2"
+            "$build_tools/aapt2" dump badging "$apk" | grep -F "package: name='com.kairomusic.app'"
 
-          dex_dir="$(mktemp -d)"
-          unzip -q "$apk" 'classes*.dex' -d "$dex_dir"
-          for dex in "$dex_dir"/classes*.dex; do
-            "$build_tools/dexdump" "$dex"
-          done | grep -F "Lecho/music/iad1tya/App;"
+            local manifest="release-artifacts/manifest-$suffix.xml"
+            "$apk_analyzer" manifest print "$apk" > "$manifest"
+            grep -F 'android:name="echo.music.iad1tya.App"' "$manifest"
 
-      - name: Upload APK artifact
+            local dex_dir
+            dex_dir="$(mktemp -d)"
+            unzip -q "$apk" 'classes*.dex' -d "$dex_dir"
+            for dex in "$dex_dir"/classes*.dex; do
+              "$build_tools/dexdump" "$dex"
+            done | grep -F "Class descriptor  : 'Lecho/music/iad1tya/App;'"
+
+            cp "$apk" "release-artifacts/Kairo-Music-v${KAIRO_VERSION_NAME}-${suffix}.apk"
+          }
+
+          arm64_apk="$(find app/build/outputs/apk/arm64Gms/release -maxdepth 1 -name '*.apk' -print -quit)"
+          universal_apk="$(find app/build/outputs/apk/universalGms/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$arm64_apk"
+          test -n "$universal_apk"
+          verify_apk "$arm64_apk" arm64
+          verify_apk "$universal_apk" universal
+
+      - name: Upload signed release APKs
         uses: actions/upload-artifact@v4
         with:
-          name: kairo-music-universal-gms-debug
-          path: app/build/outputs/apk/universalGms/debug/*.apk
+          name: Kairo-Music-v${{ env.KAIRO_VERSION_NAME }}-release-apks
+          path: release-artifacts/Kairo-Music-*.apk
           if-no-files-found: error

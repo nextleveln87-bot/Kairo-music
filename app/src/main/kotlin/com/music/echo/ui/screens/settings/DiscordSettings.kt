@@ -298,7 +298,7 @@ fun DiscordSettings(
   val (button2CustomUrl) =
     rememberPreference(
       key = DiscordActivityButton2CustomUrlKey,
-      defaultValue = "https://github.com/EchoMusicApp/Echo-Music",
+      defaultValue = "https://github.com/nextleveln87-bot/Kairo-music",
     )
 
   val (activityType, onActivityTypeChange) =
@@ -1287,7 +1287,7 @@ fun RichPresence(
   button2Label: String = "Go to Kairo Music",
   button2Enabled: Boolean = true,
   button2UrlSource: String = "custom",
-  button2CustomUrl: String = "https://github.com/EchoMusicApp/Echo-Music",
+  button2CustomUrl: String = "https://github.com/nextleveln87-bot/Kairo-music",
   isPlaying: Boolean = false,
 ) {
   val context = LocalContext.current

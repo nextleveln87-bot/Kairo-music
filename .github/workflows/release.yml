@@ -1,0 +1,119 @@
+name: Publish Kairo Music Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Existing version tag to publish (for example v1.4.12)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_FILE_SECRET: ${{ secrets.KEYSTORE_FILE }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag_name || github.ref }}
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Configure SDK and release signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+
+          if [[ -n "$KEYSTORE_FILE_SECRET" && -n "$KEYSTORE_PASSWORD" && -n "$KEY_ALIAS" && -n "$KEY_PASSWORD" ]]; then
+            echo "$KEYSTORE_FILE_SECRET" | base64 --decode > "$RUNNER_TEMP/kairo-release.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/kairo-release.jks" >> "$GITHUB_ENV"
+            echo "Using the configured permanent release signing key."
+          else
+            echo "::warning::Permanent release signing secrets are incomplete. This APK uses a temporary key and is not suitable for stable public updates. Configure KEYSTORE_FILE (base64 JKS), KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD before public launch."
+            keytool -genkeypair -v \
+              -keystore "$RUNNER_TEMP/kairo-temporary-release.jks" \
+              -storepass kairo-temporary \
+              -alias kairo-release \
+              -keypass kairo-temporary \
+              -dname "CN=Niraj Patil, O=Kairo Music, C=US" \
+              -keyalg RSA \
+              -keysize 3072 \
+              -validity 10000
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/kairo-temporary-release.jks" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=kairo-temporary" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=kairo-release" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=kairo-temporary" >> "$GITHUB_ENV"
+          fi
+
+          version_name="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          test -n "$version_name"
+          echo "KAIRO_VERSION_NAME=$version_name" >> "$GITHUB_ENV"
+
+      - name: Build arm64 and universal GMS release APKs
+        run: ./gradlew --no-daemon --stacktrace assembleArm64GmsRelease assembleUniversalGmsRelease
+
+      - name: Verify release manifests and Application classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          apk_analyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          mkdir -p release-artifacts
+
+          verify_apk() {
+            local apk="$1"
+            local suffix="$2"
+            "$build_tools/aapt2" dump badging "$apk" | grep -F "package: name='com.kairomusic.app'"
+
+            local manifest="release-artifacts/manifest-$suffix.xml"
+            "$apk_analyzer" manifest print "$apk" > "$manifest"
+            grep -F 'android:name="echo.music.iad1tya.App"' "$manifest"
+
+            local dex_dir
+            dex_dir="$(mktemp -d)"
+            unzip -q "$apk" 'classes*.dex' -d "$dex_dir"
+            for dex in "$dex_dir"/classes*.dex; do
+              "$build_tools/dexdump" "$dex"
+            done | grep -F "Class descriptor  : 'Lecho/music/iad1tya/App;'"
+
+            cp "$apk" "release-artifacts/Kairo-Music-v${KAIRO_VERSION_NAME}-${suffix}.apk"
+          }
+
+          arm64_apk="$(find app/build/outputs/apk/arm64Gms/release -maxdepth 1 -name '*.apk' -print -quit)"
+          universal_apk="$(find app/build/outputs/apk/universalGms/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$arm64_apk"
+          test -n "$universal_apk"
+          verify_apk "$arm64_apk" arm64
+          verify_apk "$universal_apk" universal
+
+      - name: Publish APKs as a GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag_name || github.ref_name }}
+          target_commitish: main
+          name: Kairo Music ${{ inputs.tag_name || github.ref_name }}
+          generate_release_notes: true
+          files: |
+            release-artifacts/Kairo-Music-v${{ env.KAIRO_VERSION_NAME }}-arm64.apk
+            release-artifacts/Kairo-Music-v${{ env.KAIRO_VERSION_NAME }}-universal.apk

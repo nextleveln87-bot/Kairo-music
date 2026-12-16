@@ -1,57 +1,50 @@
 # Kairo Music
 
-Kairo Music is an open-source Android music player fork built from the
-[Echo Music](https://github.com/EchoMusicApp/Echo-Music) project. It keeps the
-upstream project's GPL-3.0 license and required notices while adding Kairo
-branding, a version checker, and a cloud APK build. Kairo is not affiliated
-with Echo Music, YouTube, Google, or Spotify.
+**Kairo Music** is an Android music player developed by **Niraj Patil**.
+Explore the source, report issues, and get current builds from the project
+links below.
 
-The app is written in Kotlin and Jetpack Compose. Its current feature set
-includes online music browsing and playback, local media, downloads, synced
-lyrics, playlists, podcasts, music recognition, Spotify import, Android Auto,
-widgets, and audio customization. These capabilities are inherited from the
-upstream codebase; provider and account flows remain the upstream
-implementations.
+- **Website:** https://nextleveln87-bot.github.io/Kairo-music/
+- **Downloads:** https://nextleveln87-bot.github.io/Kairo-music/download.html
+- **Source and issues:** https://github.com/nextleveln87-bot/Kairo-music
+- **Contact:** `[YOUR_EMAIL]` (replace this placeholder before public launch)
 
-## Download
+The app is built with Kotlin, Jetpack Compose, and Media3. It includes local
+library playback, playlists, lyrics, background playback, Android Auto, and
+other optional integrations. Availability and behavior depend on device
+support and services configured by the user.
 
-- **APK builds:** [GitHub Actions](https://github.com/nextleveln87-bot/Kairo-music/actions/workflows/build-apk.yml). Open the latest successful run and download the `kairo-music-universal-gms-debug` artifact.
-- **Releases:** [Kairo Music releases](https://github.com/nextleveln87-bot/Kairo-music/releases).
-- **Project website:** [Kairo Music](https://pulsemusic.vercel.app/).
+## Download and install
 
-The Actions artifact is a debug-signed APK for testing. It is not a Play Store
-release or a production signing key.
+Choose the **arm64-v8a** release APK for most modern Android phones. The
+**universal** APK is available for compatibility. Download only from the
+project's GitHub Releases linked through the website. Android may ask you to
+allow your browser or file manager to install an APK; review the installer
+prompt and disable that permission afterward if desired.
 
 ## Build from source
 
-Use JDK 21 and an Android SDK installation. See [SETUP.md](SETUP.md) for
-environment setup and configuration. The universal GMS debug APK task is:
+Use JDK 21 and an Android SDK. See [SETUP.md](SETUP.md) for environment
+configuration. The optimized GMS release APK tasks are:
 
 ```bash
-./gradlew assembleUniversalGmsDebug
+./gradlew assembleArm64GmsRelease assembleUniversalGmsRelease
 ```
 
-The GitHub Actions workflow runs this task in the cloud and stores the APK as
-an Actions artifact.
+GitHub Actions runs release compilation and validates the merged manifest and
+DEX Application class before uploading build artifacts. Public Releases are
+created from version tags.
 
-## Upstream attribution
+## License and required source attribution
 
-Kairo is a fork, not a clean-room reimplementation. The original source,
-copyright notices, and GPL-3.0 license are retained. The app's Android namespace is `echo.music.iad1tya` and application ID is
-`com.kairomusic.app`; Kotlin source retains the upstream package structure for
-compatibility. This package ID is distinct from earlier test APKs, so remove an
-older Kairo test build before installing this one.
+Kairo Music is a modified GPL-3.0 fork of the
+[Echo Music](https://github.com/EchoMusicApp/Echo-Music) Android project.
+Upstream source and copyright notices are retained; Kairo-specific changes
+are distributed under GPL-3.0 as well. This attribution is required and is
+not an endorsement or affiliation. See [LICENSE](LICENSE) and file headers
+for applicable notices.
 
-| Project | Attribution |
-| --- | --- |
-| [Echo Music](https://github.com/EchoMusicApp/Echo-Music) | Upstream application source, architecture, playback, screens, and provider integrations; licensed under GPL-3.0. |
-| [Metrolist](https://github.com/MetrolistGroup/Metrolist) | Foundational inspiration and architecture reference in the upstream project. |
-| [Vivi Music](https://github.com/vivizzz007/vivi-music) | Spotify authentication architecture and token recovery in the upstream project. |
-| [ArchiveTune](https://github.com/koiverse/ArchiveTune) | UI inspiration credited by the upstream project. |
-| [Better Lyrics](https://better-lyrics.boidu.dev/) | Lyrics enhancement and synchronization in the upstream project. |
-| [SimpMusic](https://github.com/maxrave-dev/SimpMusic) | Lyrics implementation reference in the upstream project. |
-| [Music Recognizer](https://github.com/aleksey-saenko/MusicRecognizer) | Audio recognition reference in the upstream project. |
-| [BravePipe](https://github.com/bravepipeproject/BravePipe) | Decryption handling and backup playback engine reference in the upstream project. |
-
-See [LICENSE](LICENSE) and the source headers for license and copyright
-details. Kairo-specific modifications are distributed under the same license.
+Other upstream project credits and their specific contributions are retained
+in the source attribution record. Do not remove copyright notices, licenses,
+or legally required attribution when modifying or redistributing this
+software.

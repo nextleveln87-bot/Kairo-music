@@ -46,7 +46,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
 import timber.log.Timber
@@ -116,9 +115,10 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
     }
 
     AppContextHolder.initialize(this)
-    NewEpisodesWorker.schedule(this)
     echo.music.iad1tya.utils.cipher.CipherDeobfuscator.initialize(this)
     echo.music.iad1tya.utils.YTPlayerUtils.initialize()
+
+    applicationScope.launch(Dispatchers.IO) { NewEpisodesWorker.schedule(this@App) }
 
     if (BuildConfig.DEBUG) {
       Timber.plant(Timber.DebugTree())
@@ -362,19 +362,7 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
   @Volatile private var cachedCoilCacheSize: Int? = null
 
   override fun newImageLoader(context: PlatformContext): ImageLoader {
-    val cacheSize =
-      cachedCoilCacheSize
-        ?: runBlocking {
-          dataStore.data
-            .map {
-              (try {
-                it[MaxImageCacheSizeKey]
-              } catch (e: Exception) {
-                null
-              }) ?: 512
-            }
-            .first()
-        }
+    val cacheSize = cachedCoilCacheSize ?: 256
     return ImageLoader.Builder(this)
       .apply {
         crossfade(true)
@@ -384,7 +372,7 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
           add(LocalAlbumArtFetcher.Factory())
         }
 
-        memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.25).build() }
+        memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.2).build() }
         if (cacheSize == 0) {
           diskCachePolicy(CachePolicy.DISABLED)
         } else {

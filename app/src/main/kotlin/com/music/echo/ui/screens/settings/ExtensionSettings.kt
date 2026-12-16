@@ -138,7 +138,7 @@ fun ExtensionSettingsScreen(
           ),
           Material3SettingsItem(
             title = { Text("High Quality (320kbps) Music") },
-            description = { Text("Visit 320kbps.echomusic.fun for setup guide") },
+            description = { Text("Visit the Kairo Music guide for audio setup help") },
             icon = painterResource(R.drawable.ic_hq),
             trailingContent = {
               Icon(
@@ -150,7 +150,7 @@ fun ExtensionSettingsScreen(
             },
             onClick = {
               try {
-                uriHandler.openUri("https://320kbps.echomusic.fun/")
+                uriHandler.openUri("https://nextleveln87-bot.github.io/Kairo-music/guide.html")
               } catch (_: Exception) {}
             },
           ),

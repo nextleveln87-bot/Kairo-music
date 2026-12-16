@@ -85,7 +85,7 @@ fun UpdateSettings(
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
       try {
         val url =
-          java.net.URL("https://api.github.com/repos/EchoMusicApp/Echo-Music/releases/latest")
+          java.net.URL("https://api.github.com/repos/nextleveln87-bot/Kairo-music/releases/latest")
         val json = url.openStream().bufferedReader().use { it.readText() }
         val targetRelease = JSONObject(json)
         releaseNotes = targetRelease.getString("body")
@@ -122,7 +122,7 @@ fun UpdateSettings(
           Material3SettingsItem(
             isHighlighted = (highlightKey == stringResource(R.string.system_update)),
             icon = painterResource(R.drawable.update),
-            title = { Text(stringResource(R.string.system_update)) },
+            title = { Text("Check for Updates") },
             description = {
               if (isUpdateAvailable) {
                 Text(
@@ -134,15 +134,14 @@ fun UpdateSettings(
               }
             },
             onClick = {
-              context.safeOpenUri("https://echomusic.fun")
+              context.safeOpenUri("https://nextleveln87-bot.github.io/Kairo-music/download.html")
             },
           ),
         ),
     )
 
     Text(
-      text =
-        "To download updates, you will be redirected to our official site containing ads. This helps fund the app's development. Thank you for your support!",
+      text = "Open the Kairo Music download page to check for and install the latest version.",
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),

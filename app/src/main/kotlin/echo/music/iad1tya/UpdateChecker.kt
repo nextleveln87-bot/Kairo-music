@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -21,58 +22,78 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-private data class PulseUpdate(
+private data class KairoUpdate(
   val versionName: String,
-  val downloadPage: String,
 )
 
-private object PulseUpdateChecker {
-  private const val VERSION_URL =
-    "https://raw.githubusercontent.com/nextleveln87-bot/Kairo-music/main/website/version.json"
+private object KairoUpdateChecker {
+  private val VERSION_URLS =
+    listOf(
+      "https://nextleveln87-bot.github.io/Kairo-music/version.json",
+      "https://raw.githubusercontent.com/nextleveln87-bot/Kairo-music/main/docs/version.json",
+    )
+  const val DOWNLOAD_PAGE =
+    "https://nextleveln87-bot.github.io/Kairo-music/download.html"
 
-  suspend fun check(): PulseUpdate? =
+  suspend fun check(): KairoUpdate? =
     withContext(Dispatchers.IO) {
-      var connection: HttpURLConnection? = null
-      try {
-        connection = (URL(VERSION_URL).openConnection() as HttpURLConnection).apply {
-          connectTimeout = 5_000
-          readTimeout = 5_000
-          requestMethod = "GET"
-        }
-        if (connection.responseCode != HttpURLConnection.HTTP_OK) return@withContext null
+      for (versionUrl in VERSION_URLS) {
+        var connection: HttpURLConnection? = null
+        try {
+          connection = (URL(versionUrl).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 2_500
+            readTimeout = 2_500
+            requestMethod = "GET"
+            instanceFollowRedirects = true
+          }
+          if (connection.responseCode != HttpURLConnection.HTTP_OK) continue
 
-        val json = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
-          JSONObject(reader.readText())
-        }
-        val latestVersionCode = json.optInt("latestVersionCode", -1)
-        val downloadPage = json.optString("downloadPage")
-        if (
-          latestVersionCode <= BuildConfig.VERSION_CODE ||
-            java.net.URI(downloadPage).scheme != "https"
-        ) {
-          return@withContext null
-        }
+          val json =
+            connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+              JSONObject(reader.readText())
+            }
+          val latestVersionCode =
+            json.optInt("versionCode", json.optInt("latestVersionCode", -1))
+          val downloadPage = java.net.URI(DOWNLOAD_PAGE)
+          if (
+            latestVersionCode <= BuildConfig.VERSION_CODE ||
+              downloadPage.scheme != "https" ||
+              downloadPage.host != "nextleveln87-bot.github.io"
+          ) {
+            return@withContext null
+          }
 
-        PulseUpdate(
-          versionName = json.optString("latestVersionName").ifBlank { latestVersionCode.toString() },
-          downloadPage = downloadPage,
-        )
-      } catch (exception: Exception) {
-        if (exception is CancellationException) throw exception
-        null
-      } finally {
-        connection?.disconnect()
+          return@withContext KairoUpdate(
+            versionName =
+              json.optString("versionName", json.optString("latestVersionName"))
+                .ifBlank { latestVersionCode.toString() },
+          )
+        } catch (exception: Exception) {
+          if (exception is CancellationException) throw exception
+        } finally {
+          connection?.disconnect()
+        }
       }
+      null
     }
 }
 
 @Composable
-fun PulseUpdateCheckerDialog(enabled: Boolean) {
+fun KairoUpdateCheckerDialog(
+  enabled: Boolean,
+  onCheckResult: (String?) -> Unit = {},
+) {
   val context = LocalContext.current
-  var update by remember { mutableStateOf<PulseUpdate?>(null) }
+  var update by remember { mutableStateOf<KairoUpdate?>(null) }
 
   LaunchedEffect(enabled) {
-    update = if (enabled) PulseUpdateChecker.check() else null
+    if (enabled) {
+      withFrameNanos { }
+      update = KairoUpdateChecker.check()
+      onCheckResult(update?.versionName)
+    } else {
+      update = null
+    }
   }
 
   update?.takeIf { enabled }?.let { availableUpdate ->
@@ -85,7 +106,7 @@ fun PulseUpdateCheckerDialog(enabled: Boolean) {
           onClick = {
             try {
               context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(availableUpdate.downloadPage)),
+                Intent(Intent.ACTION_VIEW, Uri.parse(KairoUpdateChecker.DOWNLOAD_PAGE)),
               )
               update = null
             } catch (_: ActivityNotFoundException) {

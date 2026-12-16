@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nextleveln87-bot.github.io/Kairo-music/sitemap.xml

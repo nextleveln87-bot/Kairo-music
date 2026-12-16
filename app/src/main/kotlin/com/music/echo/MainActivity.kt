@@ -184,7 +184,6 @@ import echo.music.iad1tya.db.MusicDatabase
 import echo.music.iad1tya.db.entities.SearchHistory
 import echo.music.iad1tya.echomusic.AudioDeviceBottomSheet
 import echo.music.iad1tya.echomusic.UpdateNotificationHelper
-import echo.music.iad1tya.echomusic.updater.checkForUpdate
 import echo.music.iad1tya.echomusic.updater.getAutoUpdateCheckSetting
 import echo.music.iad1tya.echomusic.updater.getUpdateNotificationsSetting
 import echo.music.iad1tya.echomusic.updater.saveUpdateAvailableState
@@ -413,11 +412,14 @@ class MainActivity : ComponentActivity() {
     listenTogetherManager.initialize()
 
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-      val locale =
-        dataStore[AppLanguageKey]
-          ?.takeUnless { it == SYSTEM_DEFAULT }
-          ?.let { Locale.forLanguageTag(it) } ?: Locale.getDefault()
-      setAppLocale(this, locale)
+      lifecycleScope.launch(Dispatchers.IO) {
+        val language = dataStore[AppLanguageKey]
+        if (!language.isNullOrBlank() && language != SYSTEM_DEFAULT) {
+          withContext(Dispatchers.Main) {
+            setAppLocale(this@MainActivity, Locale.forLanguageTag(language))
+          }
+        }
+      }
     }
 
     if (java.io.File(filesDir, "clear_export_state").exists()) {
@@ -532,24 +534,20 @@ class MainActivity : ComponentActivity() {
         ?: remember { mutableStateOf(false) }
     val enableHighRefreshRate by rememberPreference(EnableHighRefreshRateKey, defaultValue = true)
     val context = LocalContext.current
-    var showUpdateDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
-    var availableUpdateVersion by remember { androidx.compose.runtime.mutableStateOf("") }
-    var availableUpdateChangelog by remember {
-      androidx.compose.runtime.mutableStateOf<
-        List<echo.music.iad1tya.echomusic.updater.ChangelogSection>,
-      >(
-        emptyList(),
-      )
-    }
-    var availableUpdateDescription by remember {
-      androidx.compose.runtime.mutableStateOf<String?>(null)
-    }
     var whatsNewInfo by remember {
       androidx.compose.runtime.mutableStateOf<echo.music.iad1tya.echomusic.updater.WhatsNewInfo?>(
         null,
       )
     }
-    PulseUpdateCheckerDialog(enabled = !showUpdateDialog)
+    KairoUpdateCheckerDialog(
+      enabled = getAutoUpdateCheckSetting(context) && whatsNewInfo == null,
+      onCheckResult = { versionName ->
+        saveUpdateAvailableState(context, versionName != null)
+        if (versionName != null && getUpdateNotificationsSetting(context)) {
+          UpdateNotificationHelper.showUpdateNotification(context, versionName)
+        }
+      },
+    )
 
     LaunchedEffect(Unit) {
       val currentVersion = BuildConfig.VERSION_NAME
@@ -573,39 +571,6 @@ class MainActivity : ComponentActivity() {
         // onDismiss below) — if the fetch fails here, retry on the next launch
         // instead of losing that version's release notes forever.
         whatsNewInfo = echo.music.iad1tya.echomusic.updater.fetchChangelogForVersion(currentVersion)
-      }
-    }
-
-    LaunchedEffect(Unit) {
-      val prefs = context.dataStore.data.first()
-
-      if (getAutoUpdateCheckSetting(context)) {
-
-        delay(2000L)
-        checkForUpdate(
-          context = context,
-          onSuccess = { latestVersion, isAvailable, changelog, _, _, description, _, _ ->
-            val currentVersion = BuildConfig.VERSION_NAME
-            Log.d(
-              "UpdateCheck",
-              "Startup check success. Latest: $latestVersion, Current: $currentVersion, isAvailable: $isAvailable",
-            )
-            saveUpdateAvailableState(context, isAvailable)
-
-            if (isAvailable) {
-              availableUpdateVersion = latestVersion
-              availableUpdateChangelog = changelog
-              availableUpdateDescription = description
-              showUpdateDialog = true
-            }
-
-            if (isAvailable && getUpdateNotificationsSetting(context)) {
-              Log.d("UpdateCheck", "Posting update notification for $latestVersion")
-              UpdateNotificationHelper.showUpdateNotification(context, latestVersion)
-            }
-          },
-          onError = { Log.e("UpdateCheck", "Startup check failed") },
-        )
       }
     }
 
@@ -781,15 +746,7 @@ class MainActivity : ComponentActivity() {
     ) {
       val hapticHelper = rememberHapticHelper()
 
-      if (showUpdateDialog) {
-        echo.music.iad1tya.echomusic.component.UpdateAvailableDialog(
-          version = availableUpdateVersion,
-          changelog = availableUpdateChangelog,
-          description = availableUpdateDescription,
-          onDismiss = { showUpdateDialog = false },
-        )
-      } else {
-        whatsNewInfo?.let { info ->
+      whatsNewInfo?.let { info ->
           echo.music.iad1tya.echomusic.updater.WhatsNewDialog(
             version = BuildConfig.VERSION_NAME,
             info = info,
@@ -801,7 +758,6 @@ class MainActivity : ComponentActivity() {
               whatsNewInfo = null
             },
           )
-        }
       }
       val nothingTokens = MaterialTheme.nothing
       BoxWithConstraints(

@@ -1,0 +1,2 @@
+# Add the advertising provider's verified seller declarations before enabling ads.
+# Example format: google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

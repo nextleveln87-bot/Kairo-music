@@ -196,7 +196,7 @@ fun UpdateAvailableDialog(
           Button(
             onClick = {
               onDismiss()
-              context.safeOpenUri("https://echomusic.fun")
+              context.safeOpenUri("https://nextleveln87-bot.github.io/Kairo-music/download.html")
             },
             shape = actionShape,
           ) {

@@ -6,6 +6,42 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 -keep class echo.music.iad1tya.App { *; }
+-keepattributes *Annotation*
+
+# Explicitly retain manifest-instantiated application components for R8 builds.
+-keep class echo.music.iad1tya.** extends android.app.Application { *; }
+-keep class echo.music.iad1tya.** extends android.app.Activity { *; }
+-keep class echo.music.iad1tya.** extends android.app.Service { *; }
+-keep class echo.music.iad1tya.** extends android.content.BroadcastReceiver { *; }
+-keep class echo.music.iad1tya.** extends android.content.ContentProvider { *; }
+
+# Serialization and Ktor payloads are inspected or instantiated from generated serializers.
+-keep @kotlinx.serialization.Serializable class * { *; }
+-keepclassmembers class ** {
+    kotlinx.serialization.KSerializer<?> serializer(...);
+}
+-keepclassmembers class **$Companion {
+    kotlinx.serialization.KSerializer<?> serializer(...);
+}
+
+# Room's generated adapters and entity metadata are needed for reflective database mapping.
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao interface * { *; }
+-keep class **_Impl { *; }
+
+# Keep app-owned Media3 service/player code used by Android system callbacks.
+-keep class echo.music.iad1tya.playback.** { *; }
+
+# WebView bridge methods must remain callable by JavaScript.
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# Remove Timber verbose/debug calls from optimized release builds.
+-assumenosideeffects class timber.log.Timber {
+    public static *** v(...);
+    public static *** d(...);
+}
 
 # WEB_REMIX Streaming - WebView JavaScript interfaces
 -keepclassmembers class echo.music.iad1tya.utils.sabr.EjsNTransformSolver$SolverWebView {
