@@ -1,4 +1,4 @@
-# AGENT.md - Echo Music
+# AGENT.md - Kairo Music
 
 Context file for AI agents (Antigravity, Claude Code, etc.) working in this repo.
 Keep this file up to date as the project evolves — it's the fastest way to give
@@ -73,7 +73,7 @@ All UI work — new screens, new components, and edits to existing ones —
 applying standard Material Design 3 guidelines or Material You.
 
 We maintain a dedicated **[DESIGN.md](DESIGN.md)** file which serves as the central
-hub for all design decisions, component usage, and style choices in the Echo Music codebase.
+hub for all design decisions, component usage, and style choices in the Kairo Music codebase.
 
 **Key Requirements:**
 - **Clean and Minimal:** Emphasize the Nothing OS 5.0 aesthetic. Focus on high-contrast, typography-driven layouts, monochrome or minimal color palettes, and distinct geometry.
@@ -105,15 +105,16 @@ If a new feature needs a UI pattern not covered in `DESIGN.md`, create a minimal
 
 ## What this app is
 
-Echo Music is a native **Android** music streaming client (Kotlin + Jetpack
-Compose) that streams from YouTube Music's catalog ad-free, and layers on
-offline downloads, real-time synced lyrics, music recognition ("Echo Find"),
-podcasts, local media playback, Spotify import, "Listen Together" (synced
-group listening), Discord Rich Presence, and more. It ships as a single
-**GMS** build variant (Google Cast + Firebase enabled) — the previous FOSS
-(no-Google-services) flavor has been removed. See "Build variants" below.
+Kairo Music is a native **Android** music-player fork of
+[Echo Music](https://github.com/EchoMusicApp/Echo-Music), built with Kotlin
+and Jetpack Compose. It retains the upstream playback, provider, and account
+flows while adding Kairo branding and cloud APK builds. Preserve upstream
+copyright notices and the GPL-3.0 license when changing or redistributing it.
 
-Package/namespace: `echo.music.iad1tya` (app module). Application ID matches.
+The app module namespace and application ID are `com.custom.musicplayer`.
+Kotlin source packages intentionally remain `echo.music.iad1tya` for
+compatibility. It ships as a **GMS** build variant (Google Cast + Firebase
+enabled); see "Build variants" below.
 
 ## Tech stack
 
@@ -215,7 +216,7 @@ widget/         Home-screen widget
 
 - Material 3 with **dynamic color**: on Android 12+, uses system dynamic
   color by default; otherwise generates a scheme from `DefaultThemeColor`
-  (`0xFFED5564`) via `materialKolor`'s `rememberDynamicColorScheme`
+  (`0xFF6D5BFF`, Kairo violet) via `materialKolor`'s `rememberDynamicColorScheme`
   (spec `SPEC_2025`, style `TonalSpot`). See `ui/theme/Theme.kt`.
   A custom "pure black" dark mode variant is supported.
   Users can override the seed color from settings.

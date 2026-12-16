@@ -1,8 +1,10 @@
-# Echo Music Design Guidelines
+# Kairo Music Design Guidelines
 
-Echo Music follows a **custom, modern aesthetic** that blends some Material Design principles with unique, iOS-inspired patterns. 
+Kairo Music uses a **custom, modern aesthetic** that blends Material Design
+principles with distinct, typography-led visual details. This fork keeps the
+upstream screen architecture while establishing a Kairo violet brand accent.
 
-This document is the definitive guide for designing and implementing UI in the Echo Music codebase. All new UI work and refactors must follow these custom principles rather than strictly adhering to Google's Material Design 3 spec.
+This document is the definitive guide for designing and implementing UI in the Kairo Music codebase. All new UI work and refactors must follow these custom principles rather than strictly adhering to Google's Material Design 3 spec.
 
 ---
 
@@ -11,8 +13,8 @@ This document is the definitive guide for designing and implementing UI in the E
 We use a dynamic color system, but apply it in a custom way to achieve a unique look.
 
 ### Dynamic Color & Seed
-*   **Dynamic First:** Colors must come from `MaterialTheme.colorScheme`. For devices running Android 12+, dynamic system colors are extracted. On older devices, the default theme seed `0xFFED5564` is used to generate the palette using `materialKolor`.
-*   **Translucency:** A core part of the Echo Music look is translucent surfaces. For example, cards often use `surfaceVariant.copy(alpha = 0.3f)` rather than solid M3 container colors.
+*   **Dynamic First:** Colors must come from `MaterialTheme.colorScheme`. For devices running Android 12+, dynamic system colors are extracted. On older devices, the Kairo violet theme seed `0xFF6D5BFF` is used to generate the palette using `materialKolor`.
+*   **Translucency:** A core part of the Kairo Music look is translucent surfaces. For example, cards often use `surfaceVariant.copy(alpha = 0.3f)` rather than solid M3 container colors.
 
 ### Semantic Color Roles
 Use the correct semantic color roles as defined by our theme:
@@ -24,7 +26,7 @@ Use the correct semantic color roles as defined by our theme:
 
 ## 2. Liquid Glass System (Glassmorphism)
 
-A signature part of Echo Music's design is the **Liquid Glass** effect, which provides high-quality blur, refraction, and translucency to navigation bars, headers, and media players.
+A signature part of Kairo Music's design is the **Liquid Glass** effect, which provides high-quality blur, refraction, and translucency to navigation bars, headers, and media players.
 
 ### Core Implementation
 The Liquid Glass effect is driven by a custom `Modifier.liquidGlass()` extension found in `GlassEffect.kt`. It utilizes a heavily customized RenderEffect pipeline (available on Android 12 / API 31+) over a recorded `Backdrop`.
@@ -62,7 +64,7 @@ Do NOT strictly force Material 3 components if they break the app's custom aesth
 *   **Settings Groups:** We use a grouped-list style (similar to iOS Settings) by encapsulating lists within a `surfaceContainerHighest` card with `24.dp` corners, rather than separate pill cards.
 
 ### Cards & Surfaces
-*   **Custom Cards:** Unlike standard M3 cards (which use solid `surfaceContainer` colors), Echo Music cards typically use:
+*   **Custom Cards:** Unlike standard M3 cards (which use solid `surfaceContainer` colors), Kairo Music cards typically use:
     *   *Container:* `surfaceVariant.copy(alpha = 0.3f)`
     *   *Shape:* `RoundedCornerShape(24.dp)` or `28.dp`
     *   *Elevation:* 0.dp (flat, translucent look).
@@ -81,7 +83,7 @@ Do NOT strictly force Material 3 components if they break the app's custom aesth
 
 ## 4. Typography & Iconography
 
-*   **Typography:** Always use `MaterialTheme.typography` but respect the app's established font weights and sizes. Echo Music leans towards bold, expressive headers and softer, highly legible body text.
+*   **Typography:** Always use `MaterialTheme.typography` but respect the app's established font weights and sizes. Kairo Music leans towards bold, expressive headers and softer, highly legible body text.
 *   **Iconography:** We use a mix of Material Symbols/Icons Extended (`androidx.compose.material.material-icons-extended`) and custom SVG drawables. Check `scripts/compose_svg_drawable.py` and existing drawables before importing new vector assets to avoid duplication.
 *   **Action icons:** Song action icons in the bottom-sheet action grids use 28dp (`Modifier.size(28.dp)`) so Share, Start radio and Add line up.
 
@@ -110,7 +112,7 @@ Vertical swipe discovery, laid out like a Resso-style "For You" page (interactio
 
 Ambient Mode may layer muted Canvas video artwork inside the existing album-art square. Keep the original square size, rounded clipping, and interaction surface unchanged; Canvas is a non-interactive visual layer above the normal album art and follows playback state. The existing glow background remains separate underneath the screen.
 
-## Echo Wrapped Story
+## Kairo Wrapped Story
 
 Full-screen tap/swipe vertical story (`WrappedScreen`) with indigo-cyan brand anchor and adaptive per-slide `AuroraBackground` gradients tinted by `Palette` artwork extraction. Top 18-segment progress bar supports left/right tap navigation, hold-to-pause, horizontal swipe, swipe-down to dismiss, reduced motion (`ANIMATOR_DURATION_SCALE == 0f`), interactive cards (`AlbumCrate3D`, `BookCover3D`, `ArtistTradingCardView`, Genre tap-to-sample, Listening Age guess-before-reveal, and in-story `ListeningReceiptSheet`), plus 9:16 individual slide and summary poster export.
 
@@ -123,7 +125,7 @@ The Player Settings group places **Automatic download limit** directly beneath *
 
 ## Nothing OS Theme (Nothing Design Language)
 
-When enabled via **Settings → Appearance → Theme** (`Nothing` OLED Dark or `Nothing Light`), Echo Music switches to a stark monochrome hardware-inspired theme layer driven by `MaterialTheme.isNothingTheme` and `MaterialTheme.nothing` (`NothingTokens.kt`):
+When enabled via **Settings → Appearance → Theme** (`Nothing` OLED Dark or `Nothing Light`), Kairo Music switches to a stark monochrome hardware-inspired theme layer driven by `MaterialTheme.isNothingTheme` and `MaterialTheme.nothing` (`NothingTokens.kt`):
 
 * **Color Hierarchy:**
   * Dark mode primary: `#000000` canvas, `#111111` surface-1 bento cards, `#1C1C1E` surface-2 elevated pills/controls, `#2A2A2D` `1.dp` hairline borders, `#FFFFFF` primary ink, `#8E8E93` secondary metadata, `#48484A` muted/disabled.

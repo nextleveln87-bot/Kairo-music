@@ -126,7 +126,7 @@ object WrappedShareHelper {
               put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
               put(
                 MediaStore.MediaColumns.RELATIVE_PATH,
-                Environment.DIRECTORY_PICTURES + "/Echo Music",
+                Environment.DIRECTORY_PICTURES + "/Kairo Music",
               )
               put(MediaStore.MediaColumns.IS_PENDING, 1)
             }

@@ -641,7 +641,7 @@
     <string name="playback_progress">Progression de la lecture</string>
     <string name="widget_playing_on">Lecture sur</string>
     <string name="widget_this_phone">Ce téléphone</string>
-    <string name="widget_echo_music">Echo Music</string>
+    <string name="widget_echo_music">Kairo Music</string>
     <string name="widget_queue">File d\'attente</string>
     <string name="widget_cast">Diffuser</string>
     <string name="widget_options">Plus d\'options</string>
@@ -762,7 +762,7 @@
     <string name="ai_lyrics_translation">Hub IA</string>
     <string name="contribute_to_lossless">Contribuer à la musique sans perte</string>
     <string name="lossless_music_hub">Hub musique sans perte</string>
-    <string name="lossless_desc">Ajoutez de l\'audio sans perte .flac haute fidélité à l\'écosystème Echo Music. Taille maximale du fichier : 99 Mo.</string>
+    <string name="lossless_desc">Ajoutez de l\'audio sans perte .flac haute fidélité à l\'écosystème Kairo Music. Taille maximale du fichier : 99 Mo.</string>
     <string name="login_with_github">Se connecter avec GitHub</string>
     <string name="lossless_audio_file">Fichier audio sans perte</string>
     <string name="choose_file">Choisir un fichier .flac (99 Mo maximum)</string>
@@ -877,7 +877,7 @@
     <string name="delete_from_history">Supprimer de l\'historique</string>
     <string name="re_listen">Réécouter</string>
     <string name="hold_to_recognize">Maintenez l\'icône de recherche pour reconnaître la musique</string>
-    <string name="play_on_app">Lire dans Echo Music</string>
+    <string name="play_on_app">Lire dans Kairo Music</string>
     <string name="recognized_track">Titre reconnu</string>
 
     <!-- CSV Import Strings -->
