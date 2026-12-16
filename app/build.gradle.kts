@@ -22,8 +22,14 @@ plugins {
 // com.spotify.music, tested on OriginOS 7 / India) to install Echo under that package.
 val vivoIslandPackage = project.findProperty("vivoIslandPackage")?.toString()?.takeIf { it.isNotBlank() }
 
-// google-services.json only matches the default package, so skip Firebase for vivo builds.
-val hasGoogleServicesConfig = file("google-services.json").exists() && vivoIslandPackage == null
+// Apply Firebase only when google-services.json contains both rebranded app IDs.
+val googleServicesJson = file("google-services.json").takeIf { it.exists() }?.readText().orEmpty()
+val hasGoogleServicesConfig =
+  Regex("\"package_name\"\\s*:\\s*\"com\\.kairomusic\\.app\"")
+    .containsMatchIn(googleServicesJson) &&
+    Regex("\"package_name\"\\s*:\\s*\"com\\.kairomusic\\.app\\.debug\"")
+      .containsMatchIn(googleServicesJson) &&
+    vivoIslandPackage == null
 
 if (hasGoogleServicesConfig) {
   apply(plugin = "com.google.gms.google-services")
