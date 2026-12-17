@@ -72,7 +72,7 @@ jobs:
           echo "KAIRO_TAG_NAME=$release_tag" >> "$GITHUB_ENV"
 
       - name: Build arm64 and universal GMS release APKs
-        run: ./gradlew --no-daemon --stacktrace --max-workers=2 testArm64GmsReleaseUnitTest assembleArm64GmsRelease assembleUniversalGmsRelease
+        run: ./gradlew --no-daemon --stacktrace --max-workers=2 testArm64GmsDebugUnitTest assembleArm64GmsRelease assembleUniversalGmsRelease
 
       - name: Verify release manifests and Application classes
         shell: bash
