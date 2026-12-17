@@ -63,6 +63,23 @@ private fun isAllowedLoginHost(host: String): Boolean {
   return ALLOWED_LOGIN_HOSTS_REGEX.containsMatchIn(host)
 }
 
+internal fun hasAuthenticatedYouTubeLoginCookie(
+  url: String?,
+  cookie: String?,
+): Boolean {
+  val uri = url?.let { runCatching { java.net.URI(it) }.getOrNull() } ?: return false
+  if (
+    !uri.scheme.equals("https", ignoreCase = true) ||
+      !uri.host.equals("music.youtube.com", ignoreCase = true)
+  ) {
+    return false
+  }
+
+  val cookieNames =
+    cookie.orEmpty().split(';').mapTo(mutableSetOf()) { it.substringBefore('=').trim() }
+  return cookieNames.any { it == "SAPISID" || it == "__Secure-3PSID" || it == "LOGIN_INFO" }
+}
+
 @SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class, DelicateCoroutinesApi::class)
 @Composable
@@ -83,12 +100,11 @@ fun LoginScreen(navController: NavController) {
   fun processSuccessfulAuth(capturedCookie: String) {
     if (hasCompletedLogin) return
     hasCompletedLogin = true
-    innerTubeCookie = capturedCookie
 
     coroutineScope.launch {
       delay(500)
 
-      YouTube.cookie = innerTubeCookie
+      YouTube.cookie = capturedCookie
       YouTube.dataSyncId = dataSyncId
       YouTube.visitorData = visitorData
 
@@ -96,6 +112,7 @@ fun LoginScreen(navController: NavController) {
 
       YouTube.accountInfo()
         .onSuccess {
+          innerTubeCookie = capturedCookie
           accountName = it.name
           accountEmail = it.email.orEmpty()
           accountChannelHandle = it.channelHandle.orEmpty()
@@ -105,7 +122,7 @@ fun LoginScreen(navController: NavController) {
               name = it.name,
               email = it.email.orEmpty(),
               channelHandle = it.channelHandle.orEmpty(),
-              cookie = innerTubeCookie,
+              cookie = capturedCookie,
               visitorData = visitorData,
               dataSyncId = dataSyncId,
               avatarUrl = it.thumbnailUrl.orEmpty(),
@@ -142,38 +159,17 @@ fun LoginScreen(navController: NavController) {
           }
         }
         .onFailure { error ->
-          Timber.e(error, "Login: Authentication validation failed, saving fallback and returning")
-          val newAccount =
-            AccountData(
-              name = accountName.ifBlank { "YouTube Music" },
-              email = accountEmail,
-              channelHandle = accountChannelHandle,
-              cookie = innerTubeCookie,
-              visitorData = visitorData,
-              dataSyncId = dataSyncId,
-              avatarUrl = "",
+          Timber.e(error, "Login: Authentication validation failed")
+          YouTube.cookie = innerTubeCookie.takeIf { it.isNotBlank() }
+          YouTube.dataSyncId = dataSyncId
+          YouTube.visitorData = visitorData
+          hasCompletedLogin = false
+          android.widget.Toast.makeText(
+              context,
+              "Could not verify this Google account. Please try signing in again.",
+              android.widget.Toast.LENGTH_LONG,
             )
-          val accounts =
-            try {
-                Json.decodeFromString<List<AccountData>>(savedAccountsJson)
-              } catch (e: Exception) {
-                emptyList()
-              }
-              .toMutableList()
-          accounts.removeAll { acc -> acc.cookie == innerTubeCookie }
-          accounts.add(newAccount)
-          savedAccountsJson = Json.encodeToString(accounts)
-
-          webView?.apply {
-            stopLoading()
-            clearHistory()
-            clearCache(true)
-            clearFormData()
-          }
-
-          if (!navController.navigateUp()) {
-            navController.backToMain()
-          }
+            .show()
         }
     }
   }
@@ -244,14 +240,8 @@ fun LoginScreen(navController: NavController) {
                 if (!url.isNullOrEmpty()) CookieManager.getInstance().getCookie(url) else null
               val effectiveCookie = musicCookie ?: currentCookie
 
-              val isYouTubeMusic = url?.startsWith("https://music.youtube.com") == true
-              val hasAuthToken =
-                effectiveCookie?.contains("SAPISID") == true ||
-                  effectiveCookie?.contains("__Secure-3PSID") == true ||
-                  effectiveCookie?.contains("LOGIN_INFO") == true
-
               if (
-                (isYouTubeMusic || (url?.contains("youtube.com") == true && hasAuthToken)) &&
+                hasAuthenticatedYouTubeLoginCookie(url, effectiveCookie) &&
                   !hasCompletedLogin &&
                   effectiveCookie != null
               ) {

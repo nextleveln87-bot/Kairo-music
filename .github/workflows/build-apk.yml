@@ -65,7 +65,7 @@ jobs:
           echo "KAIRO_VERSION_NAME=$version_name" >> "$GITHUB_ENV"
 
       - name: Build arm64 and universal GMS release APKs
-        run: ./gradlew --no-daemon --stacktrace --max-workers=2 assembleArm64GmsRelease assembleUniversalGmsRelease
+        run: ./gradlew --no-daemon --stacktrace --max-workers=2 testArm64GmsReleaseUnitTest assembleArm64GmsRelease assembleUniversalGmsRelease
 
       - name: Verify release manifests and Application classes
         shell: bash
@@ -80,7 +80,7 @@ jobs:
             local suffix="$2"
             "$build_tools/apksigner" verify --verbose "$apk"
             "$build_tools/aapt2" dump badging "$apk" |
-              grep -F "package: name='com.kairomusic.app' versionCode='1' versionName='1.0.0'"
+              grep -F "package: name='com.kairomusic.app' versionCode='2' versionName='1.0.1'"
 
             local manifest="release-artifacts/manifest-$suffix.xml"
             "$apk_analyzer" manifest print "$apk" > "$manifest"
