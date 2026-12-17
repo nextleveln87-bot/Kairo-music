@@ -1,4 +1,4 @@
-package com.music.echo.ui.screens
+package echo.music.iad1tya.ui.screens
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
