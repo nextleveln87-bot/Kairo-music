@@ -1,12 +1,12 @@
 {
-  "versionCode": 173,
-  "versionName": "1.4.12",
-  "latestVersionCode": 173,
-  "latestVersionName": "1.4.12",
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "latestVersionCode": 1,
+  "latestVersionName": "1.0.0",
   "downloadPageUrl": "https://nextleveln87-bot.github.io/Kairo-music/download.html",
-  "arm64ApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.4.12-arm64.apk",
-  "universalApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.4.12-universal.apk",
+  "arm64ApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.0-arm64.apk",
+  "universalApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.0-universal.apk",
   "changelog": [
-    "Kairo Music production release preparation and Android startup reliability improvements."
+    "First Kairo Music 1.0.0 public release with permanent signing and verified APKs."
   ]
 }

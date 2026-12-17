@@ -13,12 +13,12 @@
 
 | Secret | Value |
 | --- | --- |
-| `KEYSTORE_FILE` | Base64-encoded JKS keystore file contents |
+| `KEYSTORE_BASE64` | Base64-encoded JKS keystore file contents |
 | `KEYSTORE_PASSWORD` | Keystore password |
 | `KEY_ALIAS` | Signing key alias |
 | `KEY_PASSWORD` | Signing key password |
 
-If these secrets are incomplete, CI creates a temporary signing key so validation builds can run. Such APKs are not suitable for stable public distribution or future signed updates. Configure the permanent secrets before release.
+The release workflows stop immediately if any secret is missing, then decode and validate the JKS before building. Release APKs must verify with `apksigner` and pass the manifest/DEX Application class gate.
 
 ## GitHub Pages website
 

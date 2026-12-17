@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: Existing version tag to publish (for example v1.4.12)
+        description: Existing version tag to publish (for example v1.0.0)
         required: true
         type: string
 
@@ -18,11 +18,20 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      KEYSTORE_FILE_SECRET: ${{ secrets.KEYSTORE_FILE }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
+      - name: Validate permanent signing secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${KEYSTORE_BASE64:-}" || -z "${KEYSTORE_PASSWORD:-}" || -z "${KEY_ALIAS:-}" || -z "${KEY_PASSWORD:-}" ]]; then
+            echo "::error::One or more required GitHub Actions signing secrets are missing."
+            exit 1
+          fi
+
       - name: Check out release source
         uses: actions/checkout@v4
         with:
@@ -45,30 +54,22 @@ jobs:
           set -euo pipefail
           printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
 
-          if [[ -n "$KEYSTORE_FILE_SECRET" && -n "$KEYSTORE_PASSWORD" && -n "$KEY_ALIAS" && -n "$KEY_PASSWORD" ]]; then
-            echo "$KEYSTORE_FILE_SECRET" | base64 --decode > "$RUNNER_TEMP/kairo-release.jks"
-            echo "KEYSTORE_FILE=$RUNNER_TEMP/kairo-release.jks" >> "$GITHUB_ENV"
-            echo "Using the configured permanent release signing key."
-          else
-            echo "::warning::Permanent release signing secrets are incomplete. This APK uses a temporary key and is not suitable for stable public updates. Configure KEYSTORE_FILE (base64 JKS), KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD before public launch."
-            keytool -genkeypair -v \
-              -keystore "$RUNNER_TEMP/kairo-temporary-release.jks" \
-              -storepass kairo-temporary \
-              -alias kairo-release \
-              -keypass kairo-temporary \
-              -dname "CN=Niraj Patil, O=Kairo Music, C=US" \
-              -keyalg RSA \
-              -keysize 3072 \
-              -validity 10000
-            echo "KEYSTORE_FILE=$RUNNER_TEMP/kairo-temporary-release.jks" >> "$GITHUB_ENV"
-            echo "KEYSTORE_PASSWORD=kairo-temporary" >> "$GITHUB_ENV"
-            echo "KEY_ALIAS=kairo-release" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=kairo-temporary" >> "$GITHUB_ENV"
+          if [[ -z "${KEYSTORE_BASE64:-}" || -z "${KEYSTORE_PASSWORD:-}" || -z "${KEY_ALIAS:-}" || -z "${KEY_PASSWORD:-}" ]]; then
+            echo "::error::One or more required GitHub Actions signing secrets are missing."
+            exit 1
           fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/kairo-release.jks"
+          test -s "$RUNNER_TEMP/kairo-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/kairo-release.jks" \
+            -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/kairo-release.jks" >> "$GITHUB_ENV"
 
           version_name="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
           test -n "$version_name"
+          release_tag="${{ inputs.tag_name || github.ref_name }}"
+          test "$release_tag" = "v$version_name"
           echo "KAIRO_VERSION_NAME=$version_name" >> "$GITHUB_ENV"
+          echo "KAIRO_TAG_NAME=$release_tag" >> "$GITHUB_ENV"
 
       - name: Build arm64 and universal GMS release APKs
         run: ./gradlew --no-daemon --stacktrace --max-workers=2 assembleArm64GmsRelease assembleUniversalGmsRelease
@@ -84,7 +85,9 @@ jobs:
           verify_apk() {
             local apk="$1"
             local suffix="$2"
-            "$build_tools/aapt2" dump badging "$apk" | grep -F "package: name='com.kairomusic.app'"
+            "$build_tools/apksigner" verify --verbose "$apk"
+            "$build_tools/aapt2" dump badging "$apk" |
+              grep -F "package: name='com.kairomusic.app' versionCode='1' versionName='1.0.0'"
 
             local manifest="release-artifacts/manifest-$suffix.xml"
             "$apk_analyzer" manifest print "$apk" > "$manifest"
