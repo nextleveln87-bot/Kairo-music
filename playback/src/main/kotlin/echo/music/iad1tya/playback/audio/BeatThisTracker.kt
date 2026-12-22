@@ -30,7 +30,9 @@ class BeatThisTracker(melModel: ByteArray, beatModel: ByteArray) : BeatTracker, 
   // took 30-120 s on the phone, and the output buffer is now deep enough to ride over the load.
   private val options =
     OrtSession.SessionOptions().apply {
-      setIntraOpNumThreads(3)
+      setIntraOpNumThreads(2)
+      setCPUArenaAllocator(false)
+      setMemoryPatternOptimization(false)
       addConfigEntry("session.intra_op.allow_spinning", "0")
       addConfigEntry("session.inter_op.allow_spinning", "0")
     }

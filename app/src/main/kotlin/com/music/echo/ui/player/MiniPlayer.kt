@@ -1273,7 +1273,7 @@ private fun MiniPlayerBackgroundLayer(
             ImageRequest.Builder(context).data(mediaMetadata?.thumbnailUrl).size(64, 64).build(),
           contentDescription = null,
           contentScale = ContentScale.Crop,
-          modifier = Modifier.fillMaxSize().blur(20.dp),
+          modifier = Modifier.fillMaxSize().blur(16.dp),
         )
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
       }
@@ -1370,8 +1370,8 @@ private fun MiniPlayerBackgroundLayer(
       Box(
         modifier =
           Modifier.fillMaxSize().graphicsLayer {
-            scaleX = 1.5f
-            scaleY = 1.5f
+            scaleX = 1.25f
+            scaleY = 1.25f
           },
       ) {
         val matrix = remember { ColorMatrix().apply { setToSaturation(1.6f) } }
@@ -1379,14 +1379,13 @@ private fun MiniPlayerBackgroundLayer(
           model =
             ImageRequest.Builder(context)
               .data(mediaMetadata?.thumbnailUrl)
-              .size(128, 128)
-              .allowHardware(false)
+              .size(64, 64)
               .build(),
           contentDescription = null,
           contentScale = ContentScale.Crop,
           colorFilter = ColorFilter.colorMatrix(matrix),
           modifier =
-            Modifier.fillMaxSize().blur(40.dp).graphicsLayer { rotationZ = rotation.value },
+            Modifier.fillMaxSize().blur(20.dp).graphicsLayer { rotationZ = rotation.value },
         )
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
       }

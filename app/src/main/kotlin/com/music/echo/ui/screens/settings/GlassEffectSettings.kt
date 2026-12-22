@@ -100,7 +100,7 @@ fun GlassEffectSettings(
   val (lensAmount, onLensAmountChange) =
     rememberPreference(LiquidGlassLensAmountKey, defaultValue = 0.5f)
   val (chromaticAberration, onChromaticAberrationChange) =
-    rememberPreference(LiquidGlassChromaticAberrationKey, defaultValue = true)
+    rememberPreference(LiquidGlassChromaticAberrationKey, defaultValue = false)
   val (depthEffect, onDepthEffectChange) =
     rememberPreference(LiquidGlassDepthEffectKey, defaultValue = true)
   // 0 marks the theme-adaptive default tint (see MainActivity); the picker then
@@ -492,7 +492,7 @@ fun GlassEffectSettings(
                   onBlurRadiusChange(8f)
                   onLensHeightChange(0.5f)
                   onLensAmountChange(0.5f)
-                  onChromaticAberrationChange(true)
+                  onChromaticAberrationChange(false)
                   onDepthEffectChange(true)
                   onSurfaceTintColorChange(0)
                   onSurfaceOpacityChange(0.4f)
@@ -630,6 +630,13 @@ private fun GlassSliderControl(
         text = format(dragValue),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.End,
+        modifier = Modifier.width(48.dp),
+      )
+    }
+  }
+}
+e.primary,
         textAlign = TextAlign.End,
         modifier = Modifier.width(48.dp),
       )

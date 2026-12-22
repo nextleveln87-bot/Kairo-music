@@ -1190,7 +1190,7 @@ class MainActivity : ComponentActivity() {
         val (liquidGlassLensAmount) =
           rememberPreference(LiquidGlassLensAmountKey, defaultValue = 0.5f)
         val (liquidGlassChromaticAberration) =
-          rememberPreference(LiquidGlassChromaticAberrationKey, defaultValue = true)
+          rememberPreference(LiquidGlassChromaticAberrationKey, defaultValue = false)
         val (liquidGlassDepthEffect) =
           rememberPreference(LiquidGlassDepthEffectKey, defaultValue = true)
         val (liquidGlassSurfaceTintColorInt) =
@@ -1205,6 +1205,11 @@ class MainActivity : ComponentActivity() {
           rememberPreference(LiquidGlassMiniPlayerEnabledKey, defaultValue = true)
         val (liquidGlassNavBarEnabled) =
           rememberPreference(LiquidGlassNavBarEnabledKey, defaultValue = true)
+        val (miniPlayerBackgroundStyle) =
+          rememberEnumPreference(
+            echo.music.iad1tya.constants.MiniPlayerBackgroundStyleKey,
+            defaultValue = echo.music.iad1tya.constants.PlayerBackgroundStyle.DEFAULT,
+          )
 
         val glassEffectConfig =
           remember(
@@ -1884,7 +1889,9 @@ class MainActivity : ComponentActivity() {
                             ) ||
                             glassEffectConfig.isEnabledFor(
                               echo.music.iad1tya.ui.component.GlassComponent.PLAYER,
-                            )
+                            ) ||
+                            miniPlayerBackgroundStyle ==
+                              echo.music.iad1tya.constants.PlayerBackgroundStyle.LIQUID_GLASS
                         ) {
                           Modifier.layerBackdrop(appBackdrop)
                         } else {

@@ -173,7 +173,6 @@ import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
-import coil3.size.Size as CoilSize
 import coil3.toBitmap
 import com.music.echo.ui.component.BitPerfectBadge
 import com.music.innertube.models.PODCAST_BROWSE_PREFIX
@@ -1281,11 +1280,10 @@ fun BottomSheetPlayer(
                         ImageRequest.Builder(context)
                           .data(thumbnailUrl)
                           .size(100, 100)
-                          .allowHardware(false)
                           .build(),
                       contentDescription = null,
                       contentScale = ContentScale.Crop,
-                      modifier = Modifier.fillMaxSize().blur(if (useDarkTheme) 150.dp else 100.dp),
+                      modifier = Modifier.fillMaxSize().blur(if (useDarkTheme) 32.dp else 24.dp),
                     )
                     Box(
                       modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)),
@@ -1496,12 +1494,11 @@ fun BottomSheetPlayer(
                       model =
                         ImageRequest.Builder(context)
                           .data(thumbnailUrl)
-                          .size(128, 128)
-                          .allowHardware(false)
+                          .size(100, 100)
                           .build(),
                       contentDescription = null,
                       contentScale = ContentScale.Crop,
-                      modifier = Modifier.fillMaxSize().blur(150.dp),
+                      modifier = Modifier.fillMaxSize().blur(36.dp),
                     )
 
                     val clearArtworkAlpha by
@@ -1539,7 +1536,7 @@ fun BottomSheetPlayer(
                         model =
                           ImageRequest.Builder(context)
                             .data(thumbnailUrl)
-                            .size(CoilSize.ORIGINAL)
+                            .size(1080, 1080)
                             .build(),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
@@ -1625,8 +1622,8 @@ fun BottomSheetPlayer(
                       Modifier.fillMaxSize()
                         .graphicsLayer { alpha = backgroundAlphaProvider() }
                         .graphicsLayer {
-                          scaleX = 1.7f
-                          scaleY = 1.7f
+                          scaleX = 1.35f
+                          scaleY = 1.35f
                         },
                   ) {
                     val matrix = remember {
@@ -1634,20 +1631,19 @@ fun BottomSheetPlayer(
                       m.setToSaturation(1.8f)
                       m
                     }
-                    val colorFilter = ColorFilter.colorMatrix(matrix)
+                    val colorFilter = remember { ColorFilter.colorMatrix(matrix) }
 
                     AsyncImage(
                       model =
                         ImageRequest.Builder(context)
                           .data(thumbnailUrl)
-                          .size(128, 128)
-                          .allowHardware(false)
+                          .size(96, 96)
                           .build(),
                       contentDescription = null,
                       contentScale = ContentScale.Crop,
                       colorFilter = colorFilter,
                       modifier =
-                        Modifier.fillMaxSize().blur(100.dp).graphicsLayer {
+                        Modifier.fillMaxSize().blur(28.dp).graphicsLayer {
                           rotationZ = anchorRotation
                         },
                     )
@@ -1656,15 +1652,14 @@ fun BottomSheetPlayer(
                       model =
                         ImageRequest.Builder(context)
                           .data(thumbnailUrl)
-                          .size(128, 128)
-                          .allowHardware(false)
+                          .size(96, 96)
                           .build(),
                       contentDescription = null,
                       contentScale = ContentScale.Crop,
                       colorFilter = colorFilter,
                       alignment = Alignment.TopStart,
                       modifier =
-                        Modifier.fillMaxSize().blur(120.dp).graphicsLayer {
+                        Modifier.fillMaxSize().blur(32.dp).graphicsLayer {
                           rotationZ = fastRotation
                           alpha = 0.6f
                         },
@@ -1674,15 +1669,14 @@ fun BottomSheetPlayer(
                       model =
                         ImageRequest.Builder(context)
                           .data(thumbnailUrl)
-                          .size(128, 128)
-                          .allowHardware(false)
+                          .size(96, 96)
                           .build(),
                       contentDescription = null,
                       contentScale = ContentScale.Crop,
                       colorFilter = colorFilter,
                       alignment = Alignment.BottomEnd,
                       modifier =
-                        Modifier.fillMaxSize().blur(120.dp).graphicsLayer {
+                        Modifier.fillMaxSize().blur(32.dp).graphicsLayer {
                           rotationZ = slowRotation
                           alpha = 0.5f
                         },

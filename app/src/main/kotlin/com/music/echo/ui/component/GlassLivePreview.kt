@@ -51,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.component.backdrop.backdrops.layerBackdrop
 import echo.music.iad1tya.ui.component.backdrop.backdrops.rememberLayerBackdrop
-import kotlinx.coroutines.delay
 
 /** The parts of the app that the Liquid Glass settings affect and the preview can show. */
 enum class GlassPreviewPart {
@@ -165,13 +164,7 @@ fun GlassLivePreview(
 
   val canCollapse = collapseNavBar && !floatingNavBar
   var scrolled by remember { mutableStateOf(false) }
-  LaunchedEffect(canCollapse) {
-    scrolled = false
-    while (canCollapse) {
-      delay(2400)
-      scrolled = !scrolled
-    }
-  }
+  LaunchedEffect(canCollapse) { scrolled = false }
 
   val stageShape = RoundedCornerShape(24.dp)
   CompositionLocalProvider(LocalAppBackdrop provides backdrop) {

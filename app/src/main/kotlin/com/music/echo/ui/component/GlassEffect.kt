@@ -36,7 +36,7 @@ data class GlassEffectConfig(
   val lensHeight: Float = 0.5f,
   /** 0..1, mapped to 0..[LENS_MAX_DP] dp of lens refraction amount. 0.5 = Apple's 24dp. */
   val lensAmount: Float = 0.5f,
-  val chromaticAberration: Boolean = true,
+  val chromaticAberration: Boolean = false,
   val depthEffect: Boolean = true,
   /** [Color.Unspecified] means adaptive: light glass on light theme, dark on dark. */
   val surfaceTintColor: Color = Color.Unspecified,
@@ -82,6 +82,9 @@ internal const val PLAYER_BLUR_MULTIPLIER = 4f
 /** Lowest resolution fraction glass surfaces are rendered at (heavy blur hides it). */
 internal const val MIN_GLASS_RESOLUTION_SCALE = 0.33f
 internal const val MAX_GLASS_RESOLUTION_SCALE = 0.5f
+
+/** Safe upper bound for glass blur radius in dp to avoid GPU stalls on mobile hardware. */
+internal const val MAX_GLASS_BLUR_DP = 32f
 
 /** Blur radius (dp) at or above which the minimum resolution scale is safe to use. */
 internal const val FULL_QUALITY_BLUR_DP = 8f
@@ -138,10 +141,11 @@ fun Modifier.liquidGlass(
   if (!isGlassSupported()) return this
   val backdrop = LocalAppBackdrop.current
   val density = LocalDensity.current
-  val resolutionScale = glassResolutionScale(blurRadiusDp)
+  val safeBlurDp = blurRadiusDp.coerceIn(0f, MAX_GLASS_BLUR_DP)
+  val resolutionScale = glassResolutionScale(safeBlurDp)
   // Pixel-sized effect parameters operate on the downscaled backdrop layer, so
   // they are pre-multiplied by the resolution scale to keep the same visual size.
-  val blurPx = with(density) { blurRadiusDp.dp.toPx() } * resolutionScale
+  val blurPx = with(density) { safeBlurDp.dp.toPx() } * resolutionScale
   val saturation = glassSaturation(config.vibrancy)
   val lensHeightPx = with(density) { (config.lensHeight * LENS_MAX_DP).dp.toPx() } * resolutionScale
   val lensAmountPx = with(density) { (config.lensAmount * LENS_MAX_DP).dp.toPx() } * resolutionScale

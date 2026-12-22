@@ -19,11 +19,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -67,6 +71,55 @@ private fun updateTextureTransform(
   textureView.setTransform(matrix)
 }
 
+private object CanvasArtworkHttpClient {
+  @Volatile private var cachedProxy: java.net.Proxy? = null
+  @Volatile private var cachedClient: OkHttpClient? = null
+
+  fun get(): OkHttpClient {
+    val proxy = YouTube.proxy
+    val existing = cachedClient
+    if (existing != null && cachedProxy == proxy) return existing
+    return synchronized(this) {
+      val current = cachedClient
+      if (current != null && cachedProxy == proxy) {
+        current
+      } else {
+        OkHttpClient.Builder()
+          .proxy(proxy)
+          .addInterceptor { chain ->
+            val request = chain.request()
+            val host = request.url.host
+            val isYouTubeMediaHost =
+              host.endsWith("googlevideo.com") ||
+                host.endsWith("googleusercontent.com") ||
+                host.endsWith("youtube.com") ||
+                host.endsWith("youtube-nocookie.com") ||
+                host.endsWith("ytimg.com")
+
+            if (!isYouTubeMediaHost) return@addInterceptor chain.proceed(request)
+
+            val url = request.url.toString()
+            val extraHeaders =
+              echo.music.iad1tya.utils.InnerTubeXResolver.headersFor(url)
+                ?: echo.music.iad1tya.utils.PlayerClient.forStreamUrl(url).mediaHeaders()
+
+            val builder = request.newBuilder()
+            for ((k, v) in extraHeaders) {
+              builder.header(k, v)
+            }
+
+            chain.proceed(builder.build())
+          }
+          .build()
+          .also {
+            cachedProxy = proxy
+            cachedClient = it
+          }
+      }
+    }
+  }
+}
+
 @Composable
 fun CanvasArtworkPlayer(
   primaryUrl: String?,
@@ -77,44 +130,20 @@ fun CanvasArtworkPlayer(
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
+  val lifecycleOwner = LocalLifecycleOwner.current
   val primary = primaryUrl?.takeIf { it.isNotBlank() }
   val fallback = fallbackUrl?.takeIf { it.isNotBlank() }
   val initial = primary ?: fallback ?: return
   var currentUrl by remember(initial) { mutableStateOf(initial) }
   var isVideoReady by remember(initial) { mutableStateOf(false) }
+  var isAppStarted by remember(lifecycleOwner) {
+    mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+  }
   var textureViewRef by remember { mutableStateOf<TextureView?>(null) }
   var currentVideoWidth by remember { mutableIntStateOf(0) }
   var currentVideoHeight by remember { mutableIntStateOf(0) }
 
-  val okHttpClient = remember {
-    OkHttpClient.Builder()
-      .proxy(YouTube.proxy)
-      .addInterceptor { chain ->
-        val request = chain.request()
-        val host = request.url.host
-        val isYouTubeMediaHost =
-          host.endsWith("googlevideo.com") ||
-            host.endsWith("googleusercontent.com") ||
-            host.endsWith("youtube.com") ||
-            host.endsWith("youtube-nocookie.com") ||
-            host.endsWith("ytimg.com")
-
-        if (!isYouTubeMediaHost) return@addInterceptor chain.proceed(request)
-
-        val url = request.url.toString()
-        val extraHeaders =
-          echo.music.iad1tya.utils.InnerTubeXResolver.headersFor(url)
-            ?: echo.music.iad1tya.utils.PlayerClient.forStreamUrl(url).mediaHeaders()
-
-        val builder = request.newBuilder()
-        for ((k, v) in extraHeaders) {
-          builder.header(k, v)
-        }
-
-        chain.proceed(builder.build())
-      }
-      .build()
-  }
+  val okHttpClient = remember { CanvasArtworkHttpClient.get() }
   val downloadCache = LocalPlayerConnection.current?.service?.downloadCache
   val mediaSourceFactory =
     remember(okHttpClient, downloadCache) {
@@ -135,26 +164,52 @@ fun CanvasArtworkPlayer(
       DefaultMediaSourceFactory(dataSourceFactory)
     }
   val exoPlayer = remember {
-    ExoPlayer.Builder(context).setMediaSourceFactory(mediaSourceFactory).build().apply {
-      trackSelectionParameters =
-        trackSelectionParameters.buildUpon().setForceHighestSupportedBitrate(true).build()
-      setAudioAttributes(
-        AudioAttributes.Builder()
-          .setUsage(C.USAGE_MEDIA)
-          .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-          .build(),
-        false,
-      )
-      videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
-      volume = 0f
-      repeatMode = Player.REPEAT_MODE_ONE
-      playWhenReady = isPlaying
-    }
+    val loadControl =
+      DefaultLoadControl.Builder()
+        .setBufferDurationsMs(2_000, 5_000, 1_000, 2_000)
+        .setPrioritizeTimeOverSizeThresholds(false)
+        .build()
+    ExoPlayer.Builder(context)
+      .setMediaSourceFactory(mediaSourceFactory)
+      .setLoadControl(loadControl)
+      .build()
+      .apply {
+        trackSelectionParameters =
+          trackSelectionParameters
+            .buildUpon()
+            .setMaxVideoSize(720, 1280)
+            .setForceHighestSupportedBitrate(false)
+            .build()
+        setAudioAttributes(
+          AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .build(),
+          false,
+        )
+        videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
+        volume = 0f
+        repeatMode = Player.REPEAT_MODE_ONE
+        playWhenReady = isPlaying && isAppStarted
+      }
   }
 
-  LaunchedEffect(isPlaying) {
-    if (exoPlayer.playWhenReady != isPlaying) {
-      exoPlayer.playWhenReady = isPlaying
+  DisposableEffect(lifecycleOwner) {
+    val observer = LifecycleEventObserver { _, event ->
+      when (event) {
+        Lifecycle.Event.ON_START -> isAppStarted = true
+        Lifecycle.Event.ON_STOP -> isAppStarted = false
+        else -> Unit
+      }
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+  }
+
+  LaunchedEffect(isPlaying, isAppStarted) {
+    val shouldPlay = isPlaying && isAppStarted
+    if (exoPlayer.playWhenReady != shouldPlay) {
+      exoPlayer.playWhenReady = shouldPlay
     }
   }
 
@@ -229,10 +284,15 @@ fun CanvasArtworkPlayer(
     isVideoReady = false
     exoPlayer.setMediaItem(mediaItem)
     exoPlayer.prepare()
-    exoPlayer.playWhenReady = isPlaying
+    exoPlayer.playWhenReady = isPlaying && isAppStarted
   }
 
-  DisposableEffect(exoPlayer) { onDispose { exoPlayer.release() } }
+  DisposableEffect(exoPlayer) {
+    onDispose {
+      textureViewRef?.let { exoPlayer.clearVideoTextureView(it) }
+      exoPlayer.release()
+    }
+  }
 
   val alpha by
     animateFloatAsState(

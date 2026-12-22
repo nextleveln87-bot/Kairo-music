@@ -1,14 +1,14 @@
 {
-  "versionCode": 5,
-  "versionName": "1.0.4",
-  "latestVersionCode": 5,
-  "latestVersionName": "1.0.4",
+  "versionCode": 6,
+  "versionName": "1.0.5",
+  "latestVersionCode": 6,
+  "latestVersionName": "1.0.5",
   "downloadPageUrl": "https://nextleveln87-bot.github.io/Kairo-music/download.html",
-  "arm64ApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.4-arm64.apk",
-  "universalApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.4-universal.apk",
+  "arm64ApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.5-arm64.apk",
+  "universalApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.5-universal.apk",
   "changelog": [
-    "Improved Google, YouTube Music, and Spotify login persistence and full playlist/liked library syncing.",
-    "Enhanced UI scrolling smoothness, memory efficiency, and broad Android device compatibility.",
-    "General stability improvements and Kairo Music branding updates."
+    "Reduced GPU and memory usage across Liquid Glass, player backgrounds (Live Mesh, Liquid Glass, Blur, Apple Music), and Music Flow while keeping all features visible.",
+    "Lazy-loaded Mix neural audio models only when Mix is enabled and capped ONNX Runtime native memory growth and CPU threads.",
+    "Fixed Canvas artwork video resource leaks by sharing the HTTP client, capping buffer/decode size, and pausing cleanly when backgrounded."
   ]
 }

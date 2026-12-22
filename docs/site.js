@@ -1,6 +1,6 @@
 const versionUrl = new URL("version.json", document.baseURI);
-const fallbackArm64 = "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.4-arm64.apk";
-const fallbackUniversal = "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.4-universal.apk";
+const fallbackArm64 = "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.5-arm64.apk";
+const fallbackUniversal = "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.5-universal.apk";
 
 async function loadReleaseInfo() {
   try {

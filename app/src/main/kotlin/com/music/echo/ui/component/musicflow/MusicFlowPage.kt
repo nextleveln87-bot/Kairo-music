@@ -138,19 +138,19 @@ fun MusicFlowPage(
     // 1. FULL-SCREEN MUSIC ART / VIDEO (Full-bleed Reel Experience)
     // Ambient soft blur underlay for smooth loading transitions
     AsyncImage(
-      model = song.thumbnail.resize(240, 240),
+      model = song.thumbnail.resize(128, 128),
       contentDescription = null,
       contentScale = ContentScale.Crop,
       modifier =
         Modifier.fillMaxSize()
           .then(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Modifier.blur(60.dp) else Modifier,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Modifier.blur(24.dp) else Modifier,
           ),
     )
 
-    // Full-screen high-resolution crisp album art
+    // Full-screen high-resolution crisp album art (capped to 1080p to prevent OOM in pager)
     AsyncImage(
-      model = song.thumbnail.resize(1920, 1920),
+      model = song.thumbnail.resize(1080, 1080),
       contentDescription = null,
       contentScale = ContentScale.Crop,
       modifier = Modifier.fillMaxSize(),

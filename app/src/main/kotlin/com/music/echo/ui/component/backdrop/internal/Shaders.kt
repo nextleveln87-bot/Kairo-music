@@ -50,7 +50,9 @@ float sdRoundedRect(float2 coord, float2 halfSize, float radius) {
 float2 gradSdRoundedRect(float2 coord, float2 halfSize, float radius) {
     float2 cornerCoord = abs(coord) - (halfSize - float2(radius));
     if (cornerCoord.x >= 0.0 || cornerCoord.y >= 0.0) {
-        return sign(coord) * normalize(max(cornerCoord, 0.0));
+        float2 clamped = max(cornerCoord, 0.0);
+        float len = length(clamped);
+        return len > 0.0001 ? sign(coord) * (clamped / len) : float2(0.0);
     } else {
         float gradX = step(cornerCoord.y, cornerCoord.x);
         return sign(coord) * float2(gradX, 1.0 - gradX);
@@ -86,9 +88,13 @@ half4 main(float2 coord) {
     }
     sd = min(sd, 0.0);
     
-    float d = circleMap(1.0 - -sd / refractionHeight) * refractionAmount;
+    float d = circleMap(clamp(1.0 - -sd / max(refractionHeight, 0.0001), 0.0, 1.0)) * refractionAmount;
     float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
-    float2 grad = normalize(gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * normalize(centeredCoord));
+    float centerLen = length(centeredCoord);
+    float2 centerDir = centerLen > 0.0001 ? (centeredCoord / centerLen) : float2(0.0);
+    float2 rawGrad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * centerDir;
+    float rawGradLen = length(rawGrad);
+    float2 grad = rawGradLen > 0.0001 ? (rawGrad / rawGradLen) : float2(0.0);
     
     float2 refractedCoord = coord + d * grad;
     return content.eval(refractedCoord);
@@ -124,12 +130,16 @@ half4 main(float2 coord) {
     }
     sd = min(sd, 0.0);
     
-    float d = circleMap(1.0 - -sd / refractionHeight) * refractionAmount;
+    float d = circleMap(clamp(1.0 - -sd / max(refractionHeight, 0.0001), 0.0, 1.0)) * refractionAmount;
     float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
-    float2 grad = normalize(gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * normalize(centeredCoord));
+    float centerLen = length(centeredCoord);
+    float2 centerDir = centerLen > 0.0001 ? (centeredCoord / centerLen) : float2(0.0);
+    float2 rawGrad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * centerDir;
+    float rawGradLen = length(rawGrad);
+    float2 grad = rawGradLen > 0.0001 ? (rawGrad / rawGradLen) : float2(0.0);
     
     float2 refractedCoord = coord + d * grad;
-    float dispersionIntensity = chromaticAberration * ((centeredCoord.x * centeredCoord.y) / (halfSize.x * halfSize.y));
+    float dispersionIntensity = chromaticAberration * ((centeredCoord.x * centeredCoord.y) / max(halfSize.x * halfSize.y, 0.0001));
     float2 dispersedCoord = d * grad * dispersionIntensity;
     
     half4 color = half4(0.0);
@@ -189,7 +199,7 @@ half4 main(float2 coord) {
     float2 grad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);
     float2 normal = float2(cos(angle), sin(angle));
     float d = dot(grad, normal);
-    float intensity = pow(abs(d), falloff);
+    float intensity = pow(max(abs(d), 0.0001), falloff);
     return color * intensity;
 }"""
 
@@ -212,7 +222,7 @@ half4 main(float2 coord) {
     float2 grad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);
     float2 normal = float2(cos(angle), sin(angle));
     float d = dot(grad, normal);
-    float intensity = pow(abs(d), falloff);
+    float intensity = pow(max(abs(d), 0.0001), falloff);
     float t = step(0.0, d);
     return half4(t, t, t, 1.0) * intensity;
 }"""
