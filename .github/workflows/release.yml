@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: Existing version tag to publish (for example v1.0.3)
+        description: Existing version tag to publish (for example v1.0.4)
         required: true
         type: string
 
@@ -64,6 +64,9 @@ jobs:
             -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
           echo "KEYSTORE_FILE=$RUNNER_TEMP/kairo-release.jks" >> "$GITHUB_ENV"
 
+          sed -i 's/^org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8/' gradle.properties
+          sed -i 's/^kotlin\.daemon\.jvmargs=.*/kotlin.daemon.jvmargs=-Xmx4g/' gradle.properties
+
           version_name="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
           test -n "$version_name"
           release_tag="${{ inputs.tag_name || github.ref_name }}"
@@ -72,7 +75,9 @@ jobs:
           echo "KAIRO_TAG_NAME=$release_tag" >> "$GITHUB_ENV"
 
       - name: Build arm64 and universal GMS release APKs
-        run: ./gradlew --no-daemon --stacktrace --max-workers=2 testArm64GmsDebugUnitTest assembleArm64GmsRelease assembleUniversalGmsRelease
+        run: |
+          ./gradlew --no-daemon --stacktrace --max-workers=2 testArm64GmsDebugUnitTest assembleArm64GmsRelease
+          ./gradlew --no-daemon --stacktrace --max-workers=2 assembleUniversalGmsRelease
 
       - name: Verify release manifests and Application classes
         shell: bash
@@ -87,7 +92,7 @@ jobs:
             local suffix="$2"
             "$build_tools/apksigner" verify --verbose "$apk"
             "$build_tools/aapt2" dump badging "$apk" |
-              grep -F "package: name='com.kairomusic.app' versionCode='4' versionName='1.0.3'"
+              grep -F "package: name='com.kairomusic.app' versionCode='5' versionName='1.0.4'"
 
             local manifest="release-artifacts/manifest-$suffix.xml"
             "$apk_analyzer" manifest print "$apk" > "$manifest"
