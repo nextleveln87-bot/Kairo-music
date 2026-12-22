@@ -102,7 +102,7 @@ import com.music.innertube.models.SongItem
 import com.music.innertube.models.WatchEndpoint
 import com.music.innertube.models.YTItem
 import com.music.innertube.utils.completed
-import com.music.innertube.utils.parseCookieString
+import com.music.innertube.utils.hasYouTubeAuthCookie
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
@@ -490,7 +490,7 @@ fun HomeScreen(
   val (showCommunity) = rememberPreference(ShowHomeCommunityKey, false)
   val (showMoodAndGenres) = rememberPreference(ShowHomeMoodAndGenresKey, false)
 
-  val isLoggedIn = remember(innerTubeCookie) { "SAPISID" in parseCookieString(innerTubeCookie) }
+  val isLoggedIn = remember(innerTubeCookie) { hasYouTubeAuthCookie(innerTubeCookie) }
   val url = if (isLoggedIn) accountImageUrl else null
 
   val scope = rememberCoroutineScope()

@@ -4,14 +4,14 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.hardware.input.InputManager
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.VolumeProvider
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
-import android.media.VolumeProvider
-import android.hardware.input.InputManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -25,20 +25,19 @@ import androidx.media3.common.Player
 import timber.log.Timber
 
 /**
- * Routes screen-off volume-key presses to track navigation while preserving
- * ordinary volume adjustment for short presses.
+ * Routes screen-off volume-key presses to track navigation while preserving ordinary volume
+ * adjustment for short presses.
  *
- * Android routes volume keys to an active remote-playback MediaSession while
- * the display is off. A short press is applied to the music stream on release;
- * a hold navigates tracks without changing the volume.
+ * Android routes volume keys to an active remote-playback MediaSession while the display is off. A
+ * short press is applied to the music stream on release; a hold navigates tracks without changing
+ * the volume.
  *
- * Taking over volume routing has a cost: Android drops the mute key
- * (ADJUST_TOGGLE_MUTE) for remote-playback sessions before it reaches the
- * VolumeProvider, so it can't be handled here, and activating a remote-playback
- * session without metadata takes over Bluetooth AVRCP / car head-unit routing.
- * Interception is therefore skipped while an external device with a mute key or
- * a Bluetooth/car audio output is connected, and users can turn the feature off
- * entirely with [setUserEnabled].
+ * Taking over volume routing has a cost: Android drops the mute key (ADJUST_TOGGLE_MUTE) for
+ * remote-playback sessions before it reaches the VolumeProvider, so it can't be handled here, and
+ * activating a remote-playback session without metadata takes over Bluetooth AVRCP / car head-unit
+ * routing. Interception is therefore skipped while an external device with a mute key or a
+ * Bluetooth/car audio output is connected, and users can turn the feature off entirely with
+ * [setUserEnabled].
  */
 internal class ScreenOffVolumeKeyController(
   context: Context,
@@ -59,12 +58,11 @@ internal class ScreenOffVolumeKeyController(
 
     /**
      * A VolumeProvider only receives directions, not key events, so an adjustment that is not
-     * followed by a release (e.g. one issued by another app or an accessory) would otherwise
-     * leave [pressedDirection] set and swallow every later press. Clear such stale presses.
+     * followed by a release (e.g. one issued by another app or an accessory) would otherwise leave
+     * [pressedDirection] set and swallow every later press. Clear such stale presses.
      */
     private const val STALE_PRESS_TIMEOUT_MS = 5_000L
-    private val PLAY_PAUSE_DOUBLE_TAP_TIMEOUT_MS =
-      ViewConfiguration.getDoubleTapTimeout().toLong()
+    private val PLAY_PAUSE_DOUBLE_TAP_TIMEOUT_MS = ViewConfiguration.getDoubleTapTimeout().toLong()
   }
 
   private val appContext = context.applicationContext
@@ -193,7 +191,7 @@ internal class ScreenOffVolumeKeyController(
             onStopRequested()
           }
         },
-        handler
+        handler,
       )
     }
 
@@ -215,20 +213,22 @@ internal class ScreenOffVolumeKeyController(
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
     val manager = inputManager ?: return false
     return runCatching {
-      manager.inputDeviceIds.any { id ->
-        val device: InputDevice = manager.getInputDevice(id) ?: return@any false
-        device.isExternal && device.hasKeys(KeyEvent.KEYCODE_VOLUME_MUTE).firstOrNull() == true
+        manager.inputDeviceIds.any { id ->
+          val device: InputDevice = manager.getInputDevice(id) ?: return@any false
+          device.isExternal && device.hasKeys(KeyEvent.KEYCODE_VOLUME_MUTE).firstOrNull() == true
+        }
       }
-    }.getOrDefault(false)
+      .getOrDefault(false)
   }
 
   private fun hasBluetoothOrCarAudioRoute(): Boolean {
     if (uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_CAR) return true
     return runCatching {
-      audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { device ->
-        device.isSink && isBluetoothAudioDeviceType(device.type)
+        audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { device ->
+          device.isSink && isBluetoothAudioDeviceType(device.type)
+        }
       }
-    }.getOrDefault(false)
+      .getOrDefault(false)
   }
 
   fun update(
@@ -283,12 +283,10 @@ internal class ScreenOffVolumeKeyController(
       playPauseToggleGestureConsumed = false
       mediaSession.setActive(false)
       mediaSession.setPlaybackToLocal(
-        AudioAttributes.Builder()
-          .setLegacyStreamType(AudioManager.STREAM_MUSIC)
-          .build()
+        AudioAttributes.Builder().setLegacyStreamType(AudioManager.STREAM_MUSIC).build(),
       )
       mediaSession.setPlaybackState(
-        buildPlaybackState(PlaybackState.STATE_NONE)
+        buildPlaybackState(PlaybackState.STATE_NONE),
       )
       Timber.tag(TAG).d("Screen-off volume-key controls disabled")
     }
@@ -297,8 +295,8 @@ internal class ScreenOffVolumeKeyController(
   /**
    * Volume keys pressed while the screen is off are dispatched to this session by the system
    * (system UID), and only those come as a key-down/release pair. Volume commands sent by other
-   * apps or controllers carry their own identity and have no release, so they must never be
-   * treated as a hold. Before API 28 the caller can't be identified; assume a key press.
+   * apps or controllers carry their own identity and have no release, so they must never be treated
+   * as a hold. Before API 28 the caller can't be identified; assume a key press.
    */
   private fun isFromHardwareVolumeKey(): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return true
@@ -314,15 +312,17 @@ internal class ScreenOffVolumeKeyController(
       return
     }
 
-    if (direction != AudioManager.ADJUST_RAISE &&
-      direction != AudioManager.ADJUST_LOWER
-    ) {
+    if (direction != AudioManager.ADJUST_RAISE && direction != AudioManager.ADJUST_LOWER) {
       return
     }
 
     if (!fromHardwareKey) {
       // Standalone volume command: apply it as volume only, outside hold detection.
-      audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
+      audioManager.adjustStreamVolume(
+        AudioManager.STREAM_MUSIC,
+        direction,
+        AudioManager.FLAG_SHOW_UI,
+      )
       return
     }
 
@@ -335,21 +335,20 @@ internal class ScreenOffVolumeKeyController(
 
     pressedDirection = direction
     longPressTriggered = false
-    val runnable =
-      Runnable {
-        if (enabled && pressedDirection == direction && !longPressTriggered) {
-          longPressTriggered = true
-          if (direction == AudioManager.ADJUST_RAISE) {
-            Timber.tag(TAG).d("Long press volume up: next track")
-            onNextTrack()
-            refreshSessionPriority(PlaybackState.STATE_SKIPPING_TO_NEXT)
-          } else {
-            Timber.tag(TAG).d("Long press volume down: previous track")
-            onLongPressPreviousTrack()
-            refreshSessionPriority(PlaybackState.STATE_SKIPPING_TO_PREVIOUS)
-          }
+    val runnable = Runnable {
+      if (enabled && pressedDirection == direction && !longPressTriggered) {
+        longPressTriggered = true
+        if (direction == AudioManager.ADJUST_RAISE) {
+          Timber.tag(TAG).d("Long press volume up: next track")
+          onNextTrack()
+          refreshSessionPriority(PlaybackState.STATE_SKIPPING_TO_NEXT)
+        } else {
+          Timber.tag(TAG).d("Long press volume down: previous track")
+          onLongPressPreviousTrack()
+          refreshSessionPriority(PlaybackState.STATE_SKIPPING_TO_PREVIOUS)
         }
       }
+    }
     longPressRunnable = runnable
     handler.postDelayed(runnable, LONG_PRESS_TIMEOUT_MS)
     scheduleStalePressReset()
@@ -357,14 +356,13 @@ internal class ScreenOffVolumeKeyController(
 
   private fun scheduleStalePressReset() {
     stalePressRunnable?.let(handler::removeCallbacks)
-    val runnable =
-      Runnable {
-        stalePressRunnable = null
-        if (pressedDirection != 0) {
-          Timber.tag(TAG).d("No release for volume adjustment; clearing stale press")
-          cancelPendingPress()
-        }
+    val runnable = Runnable {
+      stalePressRunnable = null
+      if (pressedDirection != 0) {
+        Timber.tag(TAG).d("No release for volume adjustment; clearing stale press")
+        cancelPendingPress()
       }
+    }
     stalePressRunnable = runnable
     handler.postDelayed(runnable, STALE_PRESS_TIMEOUT_MS)
   }
@@ -381,7 +379,7 @@ internal class ScreenOffVolumeKeyController(
       audioManager.adjustStreamVolume(
         AudioManager.STREAM_MUSIC,
         pressedDirection,
-        AudioManager.FLAG_SHOW_UI
+        AudioManager.FLAG_SHOW_UI,
       )
     }
 
@@ -399,17 +397,16 @@ internal class ScreenOffVolumeKeyController(
   }
 
   private fun schedulePlayPauseToggle() {
-    val runnable =
-      Runnable {
-        pendingPlayPauseToggle = null
-        // Not gated on `enabled`: the tap was accepted while intercepting, and turning the
-        // screen on before the double-tap timeout must not drop it.
-        if (isPlaybackRequested()) {
-          onPauseRequested()
-        } else {
-          onPlayRequested()
-        }
+    val runnable = Runnable {
+      pendingPlayPauseToggle = null
+      // Not gated on `enabled`: the tap was accepted while intercepting, and turning the
+      // screen on before the double-tap timeout must not drop it.
+      if (isPlaybackRequested()) {
+        onPauseRequested()
+      } else {
+        onPlayRequested()
       }
+    }
     pendingPlayPauseToggle = runnable
     handler.postDelayed(runnable, PLAY_PAUSE_DOUBLE_TAP_TIMEOUT_MS)
   }
@@ -428,13 +425,13 @@ internal class ScreenOffVolumeKeyController(
           PlaybackState.ACTION_SKIP_TO_PREVIOUS or
           PlaybackState.ACTION_FAST_FORWARD or
           PlaybackState.ACTION_REWIND or
-          PlaybackState.ACTION_STOP
+          PlaybackState.ACTION_STOP,
       )
       .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
       .build()
 
   private fun refreshSessionPriority(
-    transitionState: Int = PlaybackState.STATE_SKIPPING_TO_NEXT
+    transitionState: Int = PlaybackState.STATE_SKIPPING_TO_NEXT,
   ) {
     if (!enabled) return
     mediaSession.setPlaybackState(buildPlaybackState(transitionState))
@@ -445,7 +442,7 @@ internal class ScreenOffVolumeKeyController(
           mediaSession.setActive(true)
         }
       },
-      200L
+      200L,
     )
   }
 
@@ -460,9 +457,10 @@ internal class ScreenOffVolumeKeyController(
     runCatching {
       mediaSession.setActive(false)
       mediaSession.release()
-    }.onFailure {
-      Timber.tag(TAG).w(it, "Failed to release screen-off volume-key session")
     }
+      .onFailure {
+        Timber.tag(TAG).w(it, "Failed to release screen-off volume-key session")
+      }
   }
 }
 
@@ -495,8 +493,4 @@ internal fun shouldInterceptScreenOffVolumeKeys(
   hasExternalMuteKey: Boolean,
   hasBluetoothOrCarAudio: Boolean,
 ): Boolean =
-  playbackActive &&
-    !isInteractive &&
-    userEnabled &&
-    !hasExternalMuteKey &&
-    !hasBluetoothOrCarAudio
+  playbackActive && !isInteractive && userEnabled && !hasExternalMuteKey && !hasBluetoothOrCarAudio

@@ -312,9 +312,10 @@ object YTPlayerUtils {
     // which breaks YouTube Music history sync and episode progress reporting.
     val visitorData = YouTube.visitorData
     if (!visitorData.isNullOrEmpty()) {
-      val poToken =
-        runCatching { poTokenGenerator.getWebClientPoToken(videoId, visitorData)?.playerRequestPoToken }
-          .getOrNull()
+      val poToken = runCatching {
+        poTokenGenerator.getWebClientPoToken(videoId, visitorData)?.playerRequestPoToken
+      }
+        .getOrNull()
       if (!poToken.isNullOrEmpty()) {
         val poTokenResult =
           YouTube.player(

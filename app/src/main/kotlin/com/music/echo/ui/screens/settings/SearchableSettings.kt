@@ -1450,7 +1450,12 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
       "Integrations",
       "settings/integrations/listen_together",
     ),
-    SearchableSetting("Apple Music Inspired", null, "Appearance › Player style", "settings/appearance/section/player"),
+    SearchableSetting(
+      "Apple Music Inspired",
+      null,
+      "Appearance › Player style",
+      "settings/appearance/section/player",
+    ),
     SearchableSetting(
       stringResource(R.string.version, BuildConfig.VERSION_NAME),
       stringResource(R.string.version_desc),
@@ -1498,8 +1503,18 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
       "Content",
       "settings/content",
     ),
-    SearchableSetting("Hide volume slider", null, "Appearance › Player style", "settings/appearance/section/player"),
-    SearchableSetting("Show codec on player", null, "Appearance › Player style", "settings/appearance/section/player"),
+    SearchableSetting(
+      "Hide volume slider",
+      null,
+      "Appearance › Player style",
+      "settings/appearance/section/player",
+    ),
+    SearchableSetting(
+      "Show codec on player",
+      null,
+      "Appearance › Player style",
+      "settings/appearance/section/player",
+    ),
     SearchableSetting(
       stringResource(R.string.experiment_settings),
       stringResource(R.string.experiment_settings_desc),
@@ -2478,7 +2493,7 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
           "settings/appearance/app_icon",
         ),
         SearchableSetting(
-          "Echo Cat Icon",
+          "Kairo Cat Icon",
           "Playful cat launcher icon by Alarp_Svc",
           "Appearance",
           "settings/appearance/app_icon",
@@ -2663,7 +2678,7 @@ fun getAllSearchableSettings(): List<SearchableSetting> {
           "settings/listening_summary",
         ),
         SearchableSetting(
-          "Echo Wrapped",
+          "Kairo Wrapped",
           "View your personalized music journey and listening story",
           "Listening Summary",
           "wrapped",

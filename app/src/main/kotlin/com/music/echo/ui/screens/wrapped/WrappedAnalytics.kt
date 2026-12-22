@@ -533,7 +533,7 @@ object WrappedAnalytics {
     countryName: String?,
   ): ListeningPlaceProfile {
     val genreText = topGenres.joinToString(" ") { it.name.lowercase() }
-    val regionLabel = countryName?.takeIf { it.isNotBlank() } ?: "Echo Global Rotation"
+    val regionLabel = countryName?.takeIf { it.isNotBlank() } ?: "Kairo Global Rotation"
 
     val (placeName, vibeTagline, description, atmosphere) =
       when {

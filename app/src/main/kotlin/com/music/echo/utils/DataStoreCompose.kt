@@ -4,14 +4,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import echo.music.iad1tya.extensions.toEnum
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+
+// Keep preference writes alive across navigation/sheet dismissal so compose exit cannot abort
+// commits.
+@PublishedApi internal val preferenceWriteScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 @Composable
 fun <T> rememberPreference(
@@ -19,7 +25,6 @@ fun <T> rememberPreference(
   defaultValue: T,
 ): MutableState<T> {
   val context = LocalContext.current
-  val coroutineScope = rememberCoroutineScope()
 
   val state =
     remember(key) {
@@ -51,7 +56,7 @@ fun <T> rememberPreference(
       override var value: T
         get() = state.value
         set(value) {
-          coroutineScope.launch { context.dataStore.edit { it[key] = value } }
+          preferenceWriteScope.launch { context.dataStore.edit { it[key] = value } }
         }
 
       override fun component1() = value
@@ -67,7 +72,6 @@ inline fun <reified T : Enum<T>> rememberEnumPreference(
   defaultValue: T,
 ): MutableState<T> {
   val context = LocalContext.current
-  val coroutineScope = rememberCoroutineScope()
 
   val state =
     remember(key) {
@@ -92,7 +96,7 @@ inline fun <reified T : Enum<T>> rememberEnumPreference(
       override var value: T
         get() = state.value
         set(value) {
-          coroutineScope.launch { context.dataStore.edit { it[key] = value.name } }
+          preferenceWriteScope.launch { context.dataStore.edit { it[key] = value.name } }
         }
 
       override fun component1() = value

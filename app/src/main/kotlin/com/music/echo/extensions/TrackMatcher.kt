@@ -141,7 +141,10 @@ object TrackMatcher {
       val gotBase = gotTokens.filterNot { it in QUALIFIER_TOKENS || it in CREDIT_TOKENS }
       if (gotBase.isEmpty()) continue
       val gotCoreBase = coreTitleTokens(gotClean).ifEmpty { gotBase }
-      if (gotBase != wantBase && !wantCoreBase.all { core -> gotCoreBase.any { tokensMatch(core, it) } }) {
+      if (
+        gotBase != wantBase &&
+          !wantCoreBase.all { core -> gotCoreBase.any { tokensMatch(core, it) } }
+      ) {
         continue
       }
       if (!coversAllTokens(gotBase, wantBase)) continue
@@ -150,10 +153,9 @@ object TrackMatcher {
       }
       // Never substitute a vocal-less or cover rendition (e.g. instrumental, karaoke)
       // when the requested title did not ask for one.
-      val unwantedVocalAltering =
-        gotQualifiers.any { got ->
-          got in VOCAL_ALTERING_QUALIFIERS && wantQualifiers.none { tokensMatch(got, it) }
-        }
+      val unwantedVocalAltering = gotQualifiers.any { got ->
+        got in VOCAL_ALTERING_QUALIFIERS && wantQualifiers.none { tokensMatch(got, it) }
+      }
       if (unwantedVocalAltering) continue
       if (
         (gotQualifiers - wantQualifiers).any { got ->
@@ -194,8 +196,7 @@ object TrackMatcher {
     normalizeForMatch(value).split(" ").filter { it.isNotBlank() }
 
   private fun coreTitleTokens(cleanTitle: String): List<String> {
-    val stripped =
-      cleanTitle.replace(Regex("(?:\\s*(?:\\([^)]*\\)|\\[[^]]*\\]))+\\s*$"), "").trim()
+    val stripped = cleanTitle.replace(Regex("(?:\\s*(?:\\([^)]*\\)|\\[[^]]*\\]))+\\s*$"), "").trim()
     return tokenize(stripped).filterNot { it in QUALIFIER_TOKENS || it in CREDIT_TOKENS }
   }
 

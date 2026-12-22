@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachReversed
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.music.innertube.utils.parseCookieString
+import com.music.innertube.utils.hasYouTubeAuthCookie
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
@@ -139,7 +139,7 @@ fun HistoryScreen(
   val events by viewModel.events.collectAsState()
 
   val innerTubeCookie by rememberPreference(InnerTubeCookieKey, "")
-  val isLoggedIn = remember(innerTubeCookie) { "SAPISID" in parseCookieString(innerTubeCookie) }
+  val isLoggedIn = remember(innerTubeCookie) { hasYouTubeAuthCookie(innerTubeCookie) }
 
   fun dateAgoToString(dateAgo: DateAgo): String {
     return when (dateAgo) {

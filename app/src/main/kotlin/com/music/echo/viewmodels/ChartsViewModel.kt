@@ -43,44 +43,43 @@ class ChartsViewModel @Inject constructor(@ApplicationContext private val contex
 
   fun loadCharts() {
     loadJob?.cancel()
-    loadJob =
-      viewModelScope.launch {
-        _isLoading.value = true
-        _error.value = null
+    loadJob = viewModelScope.launch {
+      _isLoading.value = true
+      _error.value = null
 
-        val code =
-          _country.value
-            ?: context.dataStore.get(ChartsCountryKey)?.takeIf { it.isNotBlank() }
-            ?: YouTube.locale.gl.uppercase()
-        _country.value = code
+      val code =
+        _country.value
+          ?: context.dataStore.get(ChartsCountryKey)?.takeIf { it.isNotBlank() }
+          ?: YouTube.locale.gl.uppercase()
+      _country.value = code
 
-        YouTube.getChartsPage(country = code)
-          .recoverCatching { e ->
-            // Keep the screen usable if YouTube rejects the country filter: show the charts it
-            // picks from the request locale instead.
-            reportException(e)
-            YouTube.getChartsPage().getOrThrow()
+      YouTube.getChartsPage(country = code)
+        .recoverCatching { e ->
+          // Keep the screen usable if YouTube rejects the country filter: show the charts it
+          // picks from the request locale instead.
+          reportException(e)
+          YouTube.getChartsPage().getOrThrow()
+        }
+        .onSuccess { page ->
+          if (page.sections.isEmpty()) {
+            _error.value = "YouTube Music returned no charts"
+            return@onSuccess
           }
-          .onSuccess { page ->
-            if (page.sections.isEmpty()) {
-              _error.value = "YouTube Music returned no charts"
-              return@onSuccess
-            }
-            _chartsPage.value = page
-            page.selectedCountry?.let { _country.value = it }
-            page.topChart?.let { top ->
-              YouTube.playlist(top.id)
-                .onSuccess { _topSongs.value = it.songs }
-                .onFailure(::reportException)
-            }
+          _chartsPage.value = page
+          page.selectedCountry?.let { _country.value = it }
+          page.topChart?.let { top ->
+            YouTube.playlist(top.id)
+              .onSuccess { _topSongs.value = it.songs }
+              .onFailure(::reportException)
           }
-          .onFailure { e ->
-            reportException(e)
-            _error.value = e.message ?: e.javaClass.simpleName
-          }
+        }
+        .onFailure { e ->
+          reportException(e)
+          _error.value = e.message ?: e.javaClass.simpleName
+        }
 
-        _isLoading.value = false
-      }
+      _isLoading.value = false
+    }
   }
 
   fun selectCountry(code: String) {

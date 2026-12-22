@@ -35,7 +35,8 @@ class SponsorBlockCarryoverTest {
 
   @Test
   fun ignoresClearedOrNullTrackIdSegments() {
-    val cleared = TrackSponsorBlockSegments(videoId = null, segments = listOf(introSegment(0f, 40f)))
+    val cleared =
+      TrackSponsorBlockSegments(videoId = null, segments = listOf(introSegment(0f, 40f)))
 
     assertNull(
       findSponsorBlockSkipTargetMs(

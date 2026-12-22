@@ -34,7 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.music.innertube.YouTube
-import com.music.innertube.utils.parseCookieString
+import com.music.innertube.utils.hasYouTubeAuthCookie
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AddToPlaylistSortDescendingKey
@@ -75,7 +75,7 @@ fun AddToPlaylistDialog(
     rememberPreference(AddToPlaylistSortDescendingKey, false)
   val playlists by viewModel.allPlaylists.collectAsState()
   val (innerTubeCookie) = rememberPreference(InnerTubeCookieKey, "")
-  val isLoggedIn = remember(innerTubeCookie) { "SAPISID" in parseCookieString(innerTubeCookie) }
+  val isLoggedIn = remember(innerTubeCookie) { hasYouTubeAuthCookie(innerTubeCookie) }
   var showCreatePlaylistDialog by rememberSaveable { mutableStateOf(false) }
 
   var showDuplicateDialog by remember { mutableStateOf(false) }

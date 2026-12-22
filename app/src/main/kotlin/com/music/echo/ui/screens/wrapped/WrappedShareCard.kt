@@ -734,11 +734,11 @@ private fun SlideHighlightLayout(
         QuadPoster(
           "THANK YOU",
           data.thankYouNote.topArtistName,
-          "and Echo creators",
+          "and Kairo creators",
           listOf(
             data.thankYouNote.artistMessage,
             data.thankYouNote.topPodcastShowName?.let { "Host shoutout: $it" }
-              ?: "Here's to next year on Echo!",
+              ?: "Here's to next year on Kairo!",
           ),
         )
       WrappedSlideKind.ARTIST_TRADING_CARDS -> {

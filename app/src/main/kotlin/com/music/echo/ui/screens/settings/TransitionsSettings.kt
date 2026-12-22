@@ -105,7 +105,10 @@ fun TransitionsSettings(navController: NavController, scrollBehavior: TopAppBarS
   val context = androidx.compose.ui.platform.LocalContext.current
 
   val style = runCatching { CrossmixStyle.valueOf(styleName) }.getOrDefault(CrossmixStyle.AUTO)
-  val length = runCatching { CrossmixLength.valueOf(lengthName) }.getOrDefault(CrossmixLength.MEDIUM)
+  val length = runCatching {
+    CrossmixLength.valueOf(lengthName)
+  }
+    .getOrDefault(CrossmixLength.MEDIUM)
   val automatic = style == CrossmixStyle.AUTO
   var showBetaDialog by remember { mutableStateOf(false) }
 
@@ -119,7 +122,7 @@ fun TransitionsSettings(navController: NavController, scrollBehavior: TopAppBarS
           onClick = {
             showBetaDialog = false
             onCrossfadeEnabledChange(true)
-          }
+          },
         ) {
           Text(stringResource(R.string.enable))
         }
@@ -131,13 +134,15 @@ fun TransitionsSettings(navController: NavController, scrollBehavior: TopAppBarS
 
   Column(
     Modifier.windowInsetsPadding(
-        LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal)
+        LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal),
       )
       .verticalScroll(scrollState)
-      .padding(horizontal = 16.dp)
+      .padding(horizontal = 16.dp),
   ) {
     Spacer(
-      Modifier.windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top))
+      Modifier.windowInsetsPadding(
+        LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top),
+      ),
     )
     Spacer(Modifier.height(16.dp))
 
@@ -156,14 +161,15 @@ fun TransitionsSettings(navController: NavController, scrollBehavior: TopAppBarS
                 Switch(
                   checked = crossfadeEnabled,
                   onCheckedChange = {
-                    if (!crossfadeEnabled) showBetaDialog = true else onCrossfadeEnabledChange(false)
+                    if (!crossfadeEnabled) showBetaDialog = true
+                    else onCrossfadeEnabledChange(false)
                   },
                 )
               },
               onClick = {
                 if (!crossfadeEnabled) showBetaDialog = true else onCrossfadeEnabledChange(false)
               },
-            )
+            ),
           )
           if (crossfadeEnabled) {
             add(
@@ -177,7 +183,7 @@ fun TransitionsSettings(navController: NavController, scrollBehavior: TopAppBarS
                         R.plurals.seconds,
                         crossfadeDuration.toInt(),
                         crossfadeDuration.toInt(),
-                      )
+                      ),
                     )
                     Slider(
                       value = crossfadeDuration,
@@ -187,7 +193,7 @@ fun TransitionsSettings(navController: NavController, scrollBehavior: TopAppBarS
                     )
                   }
                 },
-              )
+              ),
             )
             add(
               Material3SettingsItem(
@@ -198,7 +204,7 @@ fun TransitionsSettings(navController: NavController, scrollBehavior: TopAppBarS
                   Switch(checked = crossfadeGapless, onCheckedChange = onCrossfadeGaplessChange)
                 },
                 onClick = { onCrossfadeGaplessChange(!crossfadeGapless) },
-              )
+              ),
             )
             add(
               Material3SettingsItem(
@@ -206,10 +212,13 @@ fun TransitionsSettings(navController: NavController, scrollBehavior: TopAppBarS
                 title = { Text(stringResource(R.string.crossfade_manual_skip)) },
                 description = { Text(stringResource(R.string.crossfade_manual_skip_desc)) },
                 trailingContent = {
-                  Switch(checked = crossfadeManualSkip, onCheckedChange = onCrossfadeManualSkipChange)
+                  Switch(
+                    checked = crossfadeManualSkip,
+                    onCheckedChange = onCrossfadeManualSkipChange,
+                  )
                 },
                 onClick = { onCrossfadeManualSkipChange(!crossfadeManualSkip) },
-              )
+              ),
             )
           }
         },
@@ -263,7 +272,8 @@ fun TransitionsSettings(navController: NavController, scrollBehavior: TopAppBarS
     }
     Text(
       stringResource(
-        if (automatic) R.string.transitions_mode_auto_desc else R.string.transitions_mode_manual_desc
+        if (automatic) R.string.transitions_mode_auto_desc
+        else R.string.transitions_mode_manual_desc,
       ),
       style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -312,7 +322,8 @@ fun TransitionsSettings(navController: NavController, scrollBehavior: TopAppBarS
       }
     }
 
-    // In both modes: how long the Mix tries to make its blends (shorter when the songs leave less room).
+    // In both modes: how long the Mix tries to make its blends (shorter when the songs leave less
+    // room).
     Spacer(Modifier.height(16.dp))
     Text(
       stringResource(R.string.transitions_length),
@@ -332,8 +343,8 @@ fun TransitionsSettings(navController: NavController, scrollBehavior: TopAppBarS
                 CrossmixLength.SHORT -> R.string.transitions_length_short
                 CrossmixLength.MEDIUM -> R.string.transitions_length_medium
                 CrossmixLength.LONG -> R.string.transitions_length_long
-              }
-            )
+              },
+            ),
           )
         }
       }
@@ -390,8 +401,8 @@ fun TransitionsSettings(navController: NavController, scrollBehavior: TopAppBarS
     Spacer(Modifier.height(16.dp))
     Spacer(
       Modifier.windowInsetsPadding(
-        LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom)
-      )
+        LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Bottom),
+      ),
     )
   }
 
@@ -504,7 +515,8 @@ private fun StyleCard(
       Text(
         text = style.subtitle,
         style = MaterialTheme.typography.bodySmall,
-        color = if (selected) colors.onPrimaryContainer.copy(alpha = 0.85f) else colors.onSurfaceVariant,
+        color =
+          if (selected) colors.onPrimaryContainer.copy(alpha = 0.85f) else colors.onSurfaceVariant,
         maxLines = 2,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
       )

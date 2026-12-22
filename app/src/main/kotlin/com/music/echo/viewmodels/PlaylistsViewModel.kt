@@ -50,6 +50,7 @@ constructor(
       .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
   suspend fun sync() {
+    syncUtils.syncLikedSongs()
     syncUtils.syncSavedPlaylists()
   }
 }

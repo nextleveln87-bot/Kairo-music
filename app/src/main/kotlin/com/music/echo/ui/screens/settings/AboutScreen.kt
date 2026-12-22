@@ -36,7 +36,9 @@ import echo.music.iad1tya.ui.utils.backToMain
 
 private const val KAIRO_REPOSITORY = "https://github.com/nextleveln87-bot/Kairo-music"
 private const val KAIRO_WEBSITE = "https://nextleveln87-bot.github.io/Kairo-music"
-private const val CONTACT_EMAIL = "[YOUR_EMAIL]"
+private const val UPSTREAM_REPOSITORY = "https://github.com/EchoMusicApp/Echo-Music"
+private const val LICENSE_URL = "https://github.com/nextleveln87-bot/Kairo-music/blob/main/LICENSE"
+private const val CONTACT_EMAIL = "patilniraj878060@gmail.com"
 
 @Composable
 fun AboutScreen(
@@ -90,8 +92,7 @@ fun AboutScreen(
           start = 16.dp,
           top = innerPadding.calculateTopPadding() + 8.dp,
           end = 16.dp,
-          bottom =
-            WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 32.dp,
+          bottom = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 32.dp,
         ),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -130,6 +131,27 @@ fun AboutScreen(
                 icon = painterResource(R.drawable.website),
                 title = { Text("Contact") },
                 description = { Text(CONTACT_EMAIL) },
+              ),
+            ),
+        )
+      }
+
+      item {
+        Material3SettingsGroup(
+          title = "License & Attribution",
+          items =
+            listOf(
+              Material3SettingsItem(
+                icon = painterResource(R.drawable.info),
+                title = { Text(stringResource(R.string.license)) },
+                description = { Text("Kairo Music is distributed under GPL-3.0") },
+                onClick = { uriHandler.openUri(LICENSE_URL) },
+              ),
+              Material3SettingsItem(
+                icon = painterResource(R.drawable.github),
+                title = { Text("Based on Echo Music") },
+                description = { Text("Modified fork of EchoMusicApp/Echo-Music") },
+                onClick = { uriHandler.openUri(UPSTREAM_REPOSITORY) },
               ),
             ),
         )

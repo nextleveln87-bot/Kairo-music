@@ -521,7 +521,7 @@ internal fun AlbumCrate3D(
               color = palette.ink,
             )
             Text(
-              "Spun ${crate.playCount} times for ${crate.minutesListened} minutes on Echo.",
+              "Spun ${crate.playCount} times for ${crate.minutesListened} minutes on Kairo.",
               style = bodyStyle(12.sp),
               color = palette.muted,
             )

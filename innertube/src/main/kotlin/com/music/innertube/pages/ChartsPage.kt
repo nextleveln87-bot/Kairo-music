@@ -95,49 +95,49 @@ data class ChartsPage(
       val selectedCountry = countries.firstOrNull { it.name == buttonLabel }?.code
 
       var carouselIndex = 0
-      val sections =
-        contents.mapNotNull { content ->
-          content.gridRenderer?.let { grid ->
-            // Some page variants list chart playlists in a grid instead of a carousel.
-            val title =
-              grid.header?.gridHeaderRenderer?.title?.runs?.firstOrNull()?.text
-                ?: return@mapNotNull null
-            val items =
-              grid.items.mapNotNull { item ->
-                item.musicTwoRowItemRenderer?.let(RelatedPage.Companion::fromMusicTwoRowItemRenderer)
-              }
-            if (items.isEmpty()) return@mapNotNull null
-            val type = if (carouselIndex++ == 0) ChartType.TOP else ChartType.GENRE
-            return@mapNotNull ChartSection(title = title, items = items, chartType = type)
-          }
-          val shelf = content.musicCarouselShelfRenderer ?: return@mapNotNull null
+      val sections = contents.mapNotNull { content ->
+        content.gridRenderer?.let { grid ->
+          // Some page variants list chart playlists in a grid instead of a carousel.
           val title =
-            shelf.header?.musicCarouselShelfBasicHeaderRenderer?.title?.runs?.firstOrNull()?.text
+            grid.header?.gridHeaderRenderer?.title?.runs?.firstOrNull()?.text
               ?: return@mapNotNull null
           val items =
-            shelf.contents.mapNotNull { item ->
+            grid.items.mapNotNull { item ->
               item.musicTwoRowItemRenderer?.let(RelatedPage.Companion::fromMusicTwoRowItemRenderer)
-                ?: item.musicResponsiveListItemRenderer?.let(::fromResponsiveItem)
             }
           if (items.isEmpty()) return@mapNotNull null
-          val type =
-            when {
-              items.all { it is ArtistItem } -> ChartType.ARTISTS
-              carouselIndex++ == 0 -> ChartType.TOP
-              else -> ChartType.GENRE
-            }
-          val ranks =
-            shelf.contents
-              .mapNotNull { it.musicResponsiveListItemRenderer }
-              .mapNotNull { row ->
-                val id = row.navigationEndpoint?.browseEndpoint?.browseId
+          val type = if (carouselIndex++ == 0) ChartType.TOP else ChartType.GENRE
+          return@mapNotNull ChartSection(title = title, items = items, chartType = type)
+        }
+        val shelf = content.musicCarouselShelfRenderer ?: return@mapNotNull null
+        val title =
+          shelf.header?.musicCarouselShelfBasicHeaderRenderer?.title?.runs?.firstOrNull()?.text
+            ?: return@mapNotNull null
+        val items =
+          shelf.contents.mapNotNull { item ->
+            item.musicTwoRowItemRenderer?.let(RelatedPage.Companion::fromMusicTwoRowItemRenderer)
+              ?: item.musicResponsiveListItemRenderer?.let(::fromResponsiveItem)
+          }
+        if (items.isEmpty()) return@mapNotNull null
+        val type =
+          when {
+            items.all { it is ArtistItem } -> ChartType.ARTISTS
+            carouselIndex++ == 0 -> ChartType.TOP
+            else -> ChartType.GENRE
+          }
+        val ranks =
+          shelf.contents
+            .mapNotNull { it.musicResponsiveListItemRenderer }
+            .mapNotNull { row ->
+              val id =
+                row.navigationEndpoint?.browseEndpoint?.browseId
                   ?: row.playlistItemData?.videoId
                   ?: return@mapNotNull null
-                rankOf(row)?.let { id to it }
-              }
-              .toMap()
-          ChartSection(title = title, items = items, chartType = type, ranks = ranks)
-        }
+              rankOf(row)?.let { id to it }
+            }
+            .toMap()
+        ChartSection(title = title, items = items, chartType = type, ranks = ranks)
+      }
 
       return ChartsPage(
         sections = sections,
@@ -152,10 +152,10 @@ data class ChartsPage(
     internal fun countryCode(formItemEntityKey: String?): String? {
       if (formItemEntityKey.isNullOrBlank()) return null
       return runCatching {
-          val raw = URLDecoder.decode(formItemEntityKey, "UTF-8")
-          val decoded = String(Base64.getDecoder().decode(raw), Charsets.ISO_8859_1)
-          COUNTRY_CODE_REGEX.find(decoded)?.groupValues?.get(1)
-        }
+        val raw = URLDecoder.decode(formItemEntityKey, "UTF-8")
+        val decoded = String(Base64.getDecoder().decode(raw), Charsets.ISO_8859_1)
+        COUNTRY_CODE_REGEX.find(decoded)?.groupValues?.get(1)
+      }
         .getOrNull()
     }
 

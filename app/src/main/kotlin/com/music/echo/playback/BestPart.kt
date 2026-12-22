@@ -31,8 +31,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import timber.log.Timber
 
 /**
- * YouTube's "Most replayed" curve for a video: how much each [segmentMs] stretch
- * of it gets replayed, 0..1, start to end.
+ * YouTube's "Most replayed" curve for a video: how much each [segmentMs] stretch of it gets
+ * replayed, 0..1, start to end.
  */
 data class Heatmap(val segmentMs: Long, val intensity: List<Float>) {
   val durationMs: Long
@@ -57,8 +57,8 @@ data class BestPartStart(val startMs: Long, val source: Source) {
 }
 
 /**
- * Where a song's best part starts, worked out from YouTube's "Most replayed"
- * heatmap and/or synced lyrics.
+ * Where a song's best part starts, worked out from YouTube's "Most replayed" heatmap and/or synced
+ * lyrics.
  */
 object BestPart {
   const val SKIP_HEAD_MS = 5_000L
@@ -77,17 +77,17 @@ object BestPart {
 
   fun parseHeatmap(answer: JsonObject): Heatmap? {
     val entity =
-      findAll(answer, "macroMarkersListEntity")
-        .filterIsInstance<JsonObject>()
-        .firstOrNull { it.obj("markersList")?.str("markerType") == "MARKER_TYPE_HEATMAP" }
-        ?: return null
+      findAll(answer, "macroMarkersListEntity").filterIsInstance<JsonObject>().firstOrNull {
+        it.obj("markersList")?.str("markerType") == "MARKER_TYPE_HEATMAP"
+      } ?: return null
     val markers =
       (entity.obj("markersList")?.get("markers") as? JsonArray)
         ?.mapNotNull { element ->
           val marker = element as? JsonObject ?: return@mapNotNull null
           val start = marker.str("startMillis")?.toLongOrNull() ?: return@mapNotNull null
           val length = marker.str("durationMillis")?.toLongOrNull() ?: return@mapNotNull null
-          val heat = marker.str("intensityScoreNormalized")?.toFloatOrNull() ?: return@mapNotNull null
+          val heat =
+            marker.str("intensityScoreNormalized")?.toFloatOrNull() ?: return@mapNotNull null
           Triple(start, length, heat.coerceIn(0f, 1f))
         }
         ?.sortedBy { it.first } ?: return null
@@ -189,9 +189,11 @@ object BestPart {
 
   fun pick(heat: Heatmap?, lines: List<BestPartLyricLine>, durationMs: Long): BestPartStart {
     val lineStarts = lines.filter { it.timeMs >= 0 }.map { it.timeMs }
-    heat?.let { peakMs(it, durationMs) }?.let {
-      return BestPartStart(snap(it, lineStarts), BestPartStart.Source.HEATMAP)
-    }
+    heat
+      ?.let { peakMs(it, durationMs) }
+      ?.let {
+        return BestPartStart(snap(it, lineStarts), BestPartStart.Source.HEATMAP)
+      }
     chorusMs(lines, durationMs)?.let {
       return BestPartStart(snap(it, lineStarts), BestPartStart.Source.LYRICS)
     }
@@ -245,8 +247,8 @@ object BestPart {
 }
 
 /**
- * Resolves and caches songs' best part timestamps from YouTube's "Most replayed"
- * heatmap and/or synced lyrics in [MusicDatabase].
+ * Resolves and caches songs' best part timestamps from YouTube's "Most replayed" heatmap and/or
+ * synced lyrics in [MusicDatabase].
  */
 object BestParts {
   private val json = Json {
@@ -301,19 +303,18 @@ object BestParts {
       withTimeoutOrNull(HEATMAP_TIMEOUT_MS) {
         withContext(Dispatchers.IO) {
           try {
-            val payload =
-              buildJsonObject {
-                  putJsonObject("context") {
-                    putJsonObject("client") {
-                      put("clientName", "WEB")
-                      put("clientVersion", WEB_CLIENT_VERSION)
-                      put("hl", "en")
-                      put("gl", "US")
-                    }
-                  }
-                  put("videoId", videoId)
+            val payload = buildJsonObject {
+              putJsonObject("context") {
+                putJsonObject("client") {
+                  put("clientName", "WEB")
+                  put("clientVersion", WEB_CLIENT_VERSION)
+                  put("hl", "en")
+                  put("gl", "US")
                 }
-                .toString()
+              }
+              put("videoId", videoId)
+            }
+              .toString()
 
             val request =
               Request.Builder()
@@ -366,37 +367,35 @@ object BestParts {
 
   private val YOUTUBE_ID = Regex("[A-Za-z0-9_-]{11}")
 
-  private suspend fun ensureLoaded(context: Context) =
-    lock.withLock {
-      if (cacheFile != null) return@withLock
-      val target = File(context.applicationContext.filesDir, FILE_NAME)
-      cacheFile = target
-      withContext(Dispatchers.IO) {
-        if (!target.exists()) return@withContext
-        runCatching { json.decodeFromString(Stored.serializer(), target.readText()) }
-          .onSuccess { kept -> stored.putAll(kept.heats) }
-          .onFailure {
-            Timber.w(it, "Discarding unreadable best part heatmap cache")
-            target.delete()
-          }
-      }
+  private suspend fun ensureLoaded(context: Context) = lock.withLock {
+    if (cacheFile != null) return@withLock
+    val target = File(context.applicationContext.filesDir, FILE_NAME)
+    cacheFile = target
+    withContext(Dispatchers.IO) {
+      if (!target.exists()) return@withContext
+      runCatching { json.decodeFromString(Stored.serializer(), target.readText()) }
+        .onSuccess { kept -> stored.putAll(kept.heats) }
+        .onFailure {
+          Timber.w(it, "Discarding unreadable best part heatmap cache")
+          target.delete()
+        }
     }
+  }
 
-  private suspend fun save() =
-    lock.withLock {
-      val target = cacheFile ?: return@withLock
-      withContext(Dispatchers.IO) {
-        runCatching {
-            val kept =
-              stored.entries
-                .sortedByDescending { it.value.fetchedAt }
-                .take(MAX_KEPT)
-                .associate { it.key to it.value }
-            target.writeText(json.encodeToString(Stored.serializer(), Stored(heats = kept)))
-          }
-          .onFailure { Timber.w(it, "Could not write best part heatmap cache") }
+  private suspend fun save() = lock.withLock {
+    val target = cacheFile ?: return@withLock
+    withContext(Dispatchers.IO) {
+      runCatching {
+        val kept =
+          stored.entries
+            .sortedByDescending { it.value.fetchedAt }
+            .take(MAX_KEPT)
+            .associate { it.key to it.value }
+        target.writeText(json.encodeToString(Stored.serializer(), Stored(heats = kept)))
       }
+        .onFailure { Timber.w(it, "Could not write best part heatmap cache") }
     }
+  }
 
   @Serializable
   private data class Stored(val version: Int = 1, val heats: Map<String, StoredHeat> = emptyMap())

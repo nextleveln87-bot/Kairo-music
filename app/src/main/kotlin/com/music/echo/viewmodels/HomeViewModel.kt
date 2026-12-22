@@ -41,6 +41,7 @@ import echo.music.iad1tya.db.entities.LocalItem
 import echo.music.iad1tya.db.entities.Song
 import echo.music.iad1tya.db.entities.SpeedDialItem
 import echo.music.iad1tya.extensions.filterVideoSongs
+import echo.music.iad1tya.extensions.isSyncEnabled
 import echo.music.iad1tya.extensions.toEnum
 import echo.music.iad1tya.models.SimilarRecommendation
 import echo.music.iad1tya.utils.PodcastProgress
@@ -1098,6 +1099,8 @@ constructor(
 
     viewModelScope.launch(Dispatchers.IO) { syncUtils.tryAutoSync() }
 
+    var hasObservedCookie = false
+    var previousCookie: String? = null
     viewModelScope.launch(Dispatchers.IO) {
       context.dataStore.data
         .map {
@@ -1111,7 +1114,7 @@ constructor(
         .collectLatest { cookie ->
           carouselAccountSongs.value = emptyList()
           accountPlaylists.value = null
-          if (!cookie.isNullOrEmpty()) {
+          if (com.music.innertube.utils.hasYouTubeAuthCookie(cookie)) {
             YouTube.cookie = cookie
             YouTube.accountInfo()
               .onSuccess { info ->
@@ -1120,11 +1123,16 @@ constructor(
               }
               .onFailure { reportException(it) }
             loadAccountPlaylists()
+            if (hasObservedCookie && cookie != previousCookie && context.isSyncEnabled()) {
+              syncUtils.performFullSync()
+            }
           } else {
             YouTube.cookie = null
             accountName.value = "Guest"
             accountImageUrl.value = null
           }
+          previousCookie = cookie
+          hasObservedCookie = true
         }
     }
 

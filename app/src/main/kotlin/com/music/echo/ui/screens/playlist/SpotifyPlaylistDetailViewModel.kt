@@ -79,21 +79,45 @@ constructor(
     withContext(Dispatchers.IO) {
       _uiState.update { it.copy(isLoading = true, error = null) }
       try {
-        spotifyImportRepository.restoreSession()
+        val session = spotifyImportRepository.restoreSession()
+        if (!session.isAuthenticated) {
+          _uiState.update {
+            it.copy(
+              isLoading = false,
+              error = "Connect your Spotify account to load tracks",
+            )
+          }
+          return@withContext false
+        }
 
         val tracksList = mutableListOf<SpotifyTrack>()
         var total = 0
+        var offset = 0
+        val limit = 50
 
-        if (playlistId == "liked") {
-          val result = Spotify.likedSongs(limit = 50, offset = 0)
-          val page = result.getOrThrow()
-          tracksList.addAll(page.items.map { it.track })
-          total = page.total
-        } else {
-          val result = Spotify.playlistTracks(playlistId = playlistId, limit = 50, offset = 0)
-          val page = result.getOrThrow()
-          tracksList.addAll(page.items.mapNotNull { it.track })
-          total = page.total
+        while (true) {
+          if (playlistId == "liked") {
+            val page = spotifyImportRepository.withAuthenticatedRetry {
+              Spotify.likedSongs(limit = limit, offset = offset).getOrThrow()
+            }
+            val items = page.items.map { it.track }
+            if (items.isEmpty()) break
+            tracksList.addAll(items)
+            total = page.total
+            offset += page.items.size
+            if (offset >= page.total || page.items.size < limit) break
+          } else {
+            val page = spotifyImportRepository.withAuthenticatedRetry {
+              Spotify.playlistTracks(playlistId = playlistId, limit = limit, offset = offset)
+                .getOrThrow()
+            }
+            val items = page.items.mapNotNull { it.track }
+            if (page.items.isEmpty()) break
+            tracksList.addAll(items)
+            total = page.total
+            offset += page.items.size
+            if (offset >= page.total || page.items.size < limit) break
+          }
         }
 
         _uiState.update {

@@ -21,10 +21,9 @@ data class BrowseResult(
 
   /** Artwork of the first item that has one, e.g. the first playlist of a mood page. */
   val artworkUrl: String?
-    get() =
-      items.firstNotNullOfOrNull { section ->
-        section.items.firstNotNullOfOrNull { it.thumbnail?.takeIf(String::isNotBlank) }
-      }
+    get() = items.firstNotNullOfOrNull { section ->
+      section.items.firstNotNullOfOrNull { it.thumbnail?.takeIf(String::isNotBlank) }
+    }
 
   companion object {
     fun fromBrowseResponse(response: BrowseResponse): BrowseResult {

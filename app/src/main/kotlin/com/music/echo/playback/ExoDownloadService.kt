@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import androidx.media3.common.util.NotificationUtil
-import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper
@@ -82,7 +81,7 @@ class ExoDownloadService :
             context,
             R.drawable.error,
             null,
-            DownloadUtil.decodeDownloadTitle(download.request.data)
+            DownloadUtil.decodeDownloadTitle(download.request.data),
           )
         NotificationUtil.setNotification(context, nextNotificationId++, notification)
       }

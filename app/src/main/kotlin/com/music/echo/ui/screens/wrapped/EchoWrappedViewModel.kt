@@ -704,7 +704,7 @@ internal constructor(
             else "$pct% shift vs ${timeMachineYears.dropLast(1).last().year}"
           }
           timeMachineYears.size <= 1 -> "Year One · Origin Chapter"
-          else -> "${timeMachineYears.size} years on Echo"
+          else -> "${timeMachineYears.size} years on Kairo"
         }
       val timeMachine =
         TimeMachineSummary(

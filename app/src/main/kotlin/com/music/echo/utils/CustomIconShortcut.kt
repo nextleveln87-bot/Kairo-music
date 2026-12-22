@@ -88,26 +88,25 @@ object CustomIconShortcut {
     context.getSystemService(ShortcutManager::class.java)?.isRequestPinShortcutSupported == true
 
   /** Loads [uri] as a bitmap of at most [MAX_SOURCE_PX] on its longest side, upright. */
-  fun decode(context: Context, uri: Uri): Bitmap? =
-    runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-          val source = ImageDecoder.createSource(context.contentResolver, uri)
-          ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            val longest = max(info.size.width, info.size.height)
-            if (longest > MAX_SOURCE_PX) {
-              val ratio = MAX_SOURCE_PX.toFloat() / longest
-              decoder.setTargetSize(
-                (info.size.width * ratio).toInt().coerceAtLeast(1),
-                (info.size.height * ratio).toInt().coerceAtLeast(1),
-              )
-            }
-          }
-        } else {
-          decodeLegacy(context, uri)
+  fun decode(context: Context, uri: Uri): Bitmap? = runCatching {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+      val source = ImageDecoder.createSource(context.contentResolver, uri)
+      ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        val longest = max(info.size.width, info.size.height)
+        if (longest > MAX_SOURCE_PX) {
+          val ratio = MAX_SOURCE_PX.toFloat() / longest
+          decoder.setTargetSize(
+            (info.size.width * ratio).toInt().coerceAtLeast(1),
+            (info.size.height * ratio).toInt().coerceAtLeast(1),
+          )
         }
       }
-      .getOrNull()
+    } else {
+      decodeLegacy(context, uri)
+    }
+  }
+    .getOrNull()
 
   private fun decodeLegacy(context: Context, uri: Uri): Bitmap? {
     val resolver = context.contentResolver
@@ -121,11 +120,11 @@ object CustomIconShortcut {
         ?: return null
     val orientation =
       runCatching {
-          resolver.openInputStream(uri)?.use {
-            ExifInterface(it)
-              .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-          }
+        resolver.openInputStream(uri)?.use {
+          ExifInterface(it)
+            .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
         }
+      }
         .getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
     val matrix = Matrix()
     when (orientation) {
@@ -180,8 +179,8 @@ object CustomIconShortcut {
 
   /**
    * Puts a home-screen shortcut that opens the app, with [icon] as its picture. Updates the
-   * shortcut if one made earlier is still on the home screen; otherwise asks the launcher to add
-   * a new one, which the user has to confirm.
+   * shortcut if one made earlier is still on the home screen; otherwise asks the launcher to add a
+   * new one, which the user has to confirm.
    */
   fun pin(context: Context, icon: Bitmap, label: String): PinResult {
     val manager = context.getSystemService(ShortcutManager::class.java) ?: return PinResult.FAILED

@@ -181,7 +181,7 @@ fun GlassLivePreview(
           .fillMaxWidth()
           .height(GlassPreviewStageHeight)
           .clip(stageShape)
-          .border(1.dp, colorScheme.outlineVariant.copy(alpha = 0.5f), stageShape)
+          .border(1.dp, colorScheme.outlineVariant.copy(alpha = 0.5f), stageShape),
     ) {
       Box(modifier = Modifier.fillMaxSize().layerBackdrop(backdrop)) {
         GlassPreviewBackdropContent()
@@ -273,9 +273,9 @@ private fun GlassPreviewBackdropContent() {
                   .clip(tileShape)
                   .background(
                     Brush.linearGradient(
-                      GlassPreviewTileGradients[index % GlassPreviewTileGradients.size]
-                    )
-                  )
+                      GlassPreviewTileGradients[index % GlassPreviewTileGradients.size],
+                    ),
+                  ),
             )
           }
         }
@@ -376,7 +376,7 @@ private fun GlassPreviewNavBar(
             .glassSurface(glass, config, GlassPreviewShape)
             .previewPartRing(highlighted, GlassPreviewShape)
             .previewPartClick(GlassPreviewShape, navBarName, onClick)
-            .padding(horizontal = 6.dp, vertical = 5.dp)
+            .padding(horizontal = 6.dp, vertical = 5.dp),
       ) {
         GlassPreviewNavItem(R.drawable.home_filled, home, true, contentColor, Modifier.weight(1f))
         GlassPreviewNavItem(R.drawable.radio, podcast, false, contentColor, Modifier.weight(1f))
@@ -407,7 +407,7 @@ private fun GlassPreviewNavBar(
           .glassSurface(glass, config, GlassPreviewShape)
           .previewPartRing(highlighted, GlassPreviewShape)
           .previewPartClick(GlassPreviewShape, navBarName, onClick)
-          .padding(horizontal = 6.dp, vertical = 5.dp)
+          .padding(horizontal = 6.dp, vertical = 5.dp),
     ) {
       GlassPreviewNavItem(R.drawable.home_filled, home, true, contentColor, Modifier.weight(1f))
       GlassPreviewNavItem(R.drawable.radio, podcast, false, contentColor, Modifier.weight(1f))
@@ -441,7 +441,7 @@ private fun GlassPreviewNavItem(
             Modifier.clip(GlassPreviewShape).background(contentColor.copy(alpha = 0.14f))
           } else {
             Modifier
-          }
+          },
         ),
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.Center,

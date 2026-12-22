@@ -102,7 +102,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
@@ -637,11 +636,7 @@ fun DiscoverCategoryCard(
         painter = painterResource(R.drawable.music_note),
         contentDescription = null,
         tint = Color.White.copy(alpha = 0.28f),
-        modifier =
-          Modifier.align(Alignment.CenterEnd)
-            .padding(end = 6.dp)
-            .size(76.dp)
-            .rotate(18f),
+        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).size(76.dp).rotate(18f),
       )
     }
 

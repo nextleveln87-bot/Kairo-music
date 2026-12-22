@@ -54,7 +54,8 @@ fun BitPerfectBadge(
   ) {
     Icon(
       imageVector = Icons.Filled.Usb,
-      contentDescription = stringResource(R.string.bit_perfect_desc, bitDepth, rateText, uacVersion),
+      contentDescription =
+        stringResource(R.string.bit_perfect_desc, bitDepth, rateText, uacVersion),
       tint = MaterialTheme.colorScheme.primary,
       modifier = Modifier.size(12.dp),
     )

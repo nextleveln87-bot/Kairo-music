@@ -8,7 +8,7 @@ import com.music.innertube.models.ArtistItem
 import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
 import com.music.innertube.utils.completed
-import com.music.innertube.utils.parseCookieString
+import com.music.innertube.utils.hasYouTubeAuthCookie
 import dagger.hilt.android.qualifiers.ApplicationContext
 import echo.music.iad1tya.constants.InnerTubeCookieKey
 import echo.music.iad1tya.constants.LastFMUseSendLikes
@@ -186,7 +186,7 @@ constructor(
             })
           }
           .first()
-      cookie?.let { "SAPISID" in parseCookieString(it) } ?: false
+      cookie?.let(::hasYouTubeAuthCookie) ?: false
     } catch (e: Exception) {
       Timber.e(e, "Error checking login status")
       false
@@ -956,7 +956,7 @@ constructor(
                     .filterNot { it.playlist.browseId == null }
                     .forEach { playlist ->
                       try {
-                        database.update(playlist.playlist.localToggleLike())
+                        database.update(playlist.playlist.copy(bookmarkedAt = null))
                         delay(DB_OPERATION_DELAY_MS)
                       } catch (e: Exception) {
                         Timber.e(e, "Failed to update playlist: ${playlist.id}")
@@ -968,6 +968,7 @@ constructor(
                   try {
                     var playlistEntity =
                       localPlaylists.find { it.playlist.browseId == playlist.id }?.playlist
+                        ?: database.playlistByBrowseId(playlist.id).first()?.playlist
 
                     if (playlistEntity == null) {
                       playlistEntity =
@@ -990,7 +991,13 @@ constructor(
                         "syncSavedPlaylists: Created new playlist ${playlist.title} (${playlist.id})",
                       )
                     } else {
-                      database.update(playlistEntity, playlist)
+                      val bookmarkedEntity =
+                        if (playlistEntity.bookmarkedAt == null) {
+                          playlistEntity.copy(bookmarkedAt = LocalDateTime.now())
+                        } else {
+                          playlistEntity
+                        }
+                      database.update(bookmarkedEntity, playlist)
                       Timber.d(
                         "syncSavedPlaylists: Updated existing playlist ${playlist.title} (${playlist.id})",
                       )

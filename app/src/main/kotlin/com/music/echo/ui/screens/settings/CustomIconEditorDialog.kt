@@ -109,11 +109,13 @@ fun CustomIconEditorDialog(
               panX = panX,
               panY = panY,
             )
-          withTransform({
-            translate(left = placement.centerX, top = placement.centerY)
-            scale(scaleX = placement.scale, scaleY = placement.scale, pivot = Offset.Zero)
-            translate(left = -source.width / 2f, top = -source.height / 2f)
-          }) {
+          withTransform(
+            {
+              translate(left = placement.centerX, top = placement.centerY)
+              scale(scaleX = placement.scale, scaleY = placement.scale, pivot = Offset.Zero)
+              translate(left = -source.width / 2f, top = -source.height / 2f)
+            },
+          ) {
             drawImage(image = preview, filterQuality = FilterQuality.Medium)
           }
         }

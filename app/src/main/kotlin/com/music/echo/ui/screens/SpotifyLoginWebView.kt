@@ -25,6 +25,7 @@ import android.widget.FrameLayout
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import echo.music.iad1tya.spotify.SpotifyAuth
+import echo.music.iad1tya.utils.resetAuthWebViewSession
 
 internal fun createSpotifyLoginWebView(
   container: FrameLayout,
@@ -58,9 +59,13 @@ internal fun createSpotifyLoginWebView(
         onActiveWebViewChanged = onActiveWebViewChanged,
       )
     onActiveWebViewChanged(this)
-    cookieManager.removeAllCookies(null)
-    cookieManager.flush()
-    loadUrl(SpotifyAuth.LOGIN_URL)
+    resetAuthWebViewSession(
+      context = container.context,
+      webView = this,
+      clearCookies = true,
+    ) {
+      loadUrl(SpotifyAuth.LOGIN_URL)
+    }
   }
 }
 
@@ -91,8 +96,7 @@ internal fun WebView.configureSpotifyLoginWebView() {
     // Match the installed WebView Chrome version and drop the "; wv" embedded-WebView
     // marker. A hardcoded Chrome/129 UA is rejected by Google/Facebook as insecure.
     val defaultUa = userAgentString ?: WebSettings.getDefaultUserAgent(context)
-    userAgentString =
-      defaultUa.replace("; wv", "").replace(Regex("Version/\\d+\\.\\d+\\s*"), "")
+    userAgentString = defaultUa.replace("; wv", "").replace(Regex("Version/\\d+\\.\\d+\\s*"), "")
     hideRequestedWithHeader()
   }
 }
@@ -180,6 +184,7 @@ internal class SpotifyLoginWebChromeClient(
   }
 
   override fun onCloseWindow(window: WebView) {
+    captureCookies(window.url ?: "https://open.spotify.com")
     window.destroySpotifyLoginWebView()
     onActiveWebViewChanged(parentWebView)
   }
@@ -217,11 +222,12 @@ internal fun String.isWebViewLoadableUrl(): Boolean {
   return scheme == "https" || scheme == "http"
 }
 
-internal fun String.intentBrowserFallbackUrl(): String? =
-  runCatching { Intent.parseUri(this, Intent.URI_INTENT_SCHEME) }
-    .getOrNull()
-    ?.getStringExtra("browser_fallback_url")
-    ?.takeIf { it.isWebViewLoadableUrl() }
+internal fun String.intentBrowserFallbackUrl(): String? = runCatching {
+  Intent.parseUri(this, Intent.URI_INTENT_SCHEME)
+}
+  .getOrNull()
+  ?.getStringExtra("browser_fallback_url")
+  ?.takeIf { it.isWebViewLoadableUrl() }
 
 internal fun readSpotifyCookies(
   cookieManager: CookieManager,

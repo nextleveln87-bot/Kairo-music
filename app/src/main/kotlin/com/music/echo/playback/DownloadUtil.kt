@@ -288,8 +288,9 @@ constructor(
           return evictOnRefusal { upstream.open(dataSpec) }
         }
 
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
-          evictOnRefusal { upstream.read(buffer, offset, length) }
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = evictOnRefusal {
+          upstream.read(buffer, offset, length)
+        }
 
         private inline fun <T> evictOnRefusal(block: () -> T): T =
           try {
@@ -356,8 +357,11 @@ constructor(
               scope.launch {
                 when (download.state) {
                   Download.STATE_COMPLETED -> {
-                    val timestamp = if (download.updateTimeMs > 0) download.updateTimeMs else System.currentTimeMillis()
-                    val downloadDate = LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), ZoneOffset.UTC)
+                    val timestamp =
+                      if (download.updateTimeMs > 0) download.updateTimeMs
+                      else System.currentTimeMillis()
+                    val downloadDate =
+                      LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), ZoneOffset.UTC)
                     val title = decodeDownloadTitle(download.request.data)
                     database.withTransaction {
                       val rowId =
@@ -410,8 +414,10 @@ constructor(
     scope.launch(Dispatchers.IO) {
       result.values.forEach { download ->
         if (download.state == Download.STATE_COMPLETED) {
-          val timestamp = if (download.updateTimeMs > 0) download.updateTimeMs else System.currentTimeMillis()
-          val downloadDate = LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), ZoneOffset.UTC)
+          val timestamp =
+            if (download.updateTimeMs > 0) download.updateTimeMs else System.currentTimeMillis()
+          val downloadDate =
+            LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), ZoneOffset.UTC)
           val title = decodeDownloadTitle(download.request.data)
           database.withTransaction {
             val rowId =

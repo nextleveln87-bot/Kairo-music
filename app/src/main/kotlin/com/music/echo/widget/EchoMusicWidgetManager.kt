@@ -100,31 +100,30 @@ constructor(
       albumArt = artworkUri?.let { loadAlbumArt(it, 400) }
       circularAlbumArt = albumArt?.let { getCircularBitmap(it) }
       roundedAlbumArt = albumArt?.let { getRoundedCornerBitmap(it, 36f) }
-      adaptiveAlbumArt =
-        albumArt?.let {
-          val side = minOf(it.width, it.height)
-          val square =
-            if (it.width == it.height) {
-              it
-            } else {
-              Bitmap.createBitmap(it, (it.width - side) / 2, (it.height - side) / 2, side, side)
-            }
-          val scaled =
-            if (side > ADAPTIVE_ARTWORK_MAX_PX) {
-              Bitmap.createScaledBitmap(
-                square,
-                ADAPTIVE_ARTWORK_MAX_PX,
-                ADAPTIVE_ARTWORK_MAX_PX,
-                true,
-              )
-            } else {
-              square
-            }
-          if (square !== it && square !== scaled) square.recycle()
-          val rounded = getRoundedCornerBitmap(scaled, 14f)
-          if (scaled !== it) scaled.recycle()
-          rounded
-        }
+      adaptiveAlbumArt = albumArt?.let {
+        val side = minOf(it.width, it.height)
+        val square =
+          if (it.width == it.height) {
+            it
+          } else {
+            Bitmap.createBitmap(it, (it.width - side) / 2, (it.height - side) / 2, side, side)
+          }
+        val scaled =
+          if (side > ADAPTIVE_ARTWORK_MAX_PX) {
+            Bitmap.createScaledBitmap(
+              square,
+              ADAPTIVE_ARTWORK_MAX_PX,
+              ADAPTIVE_ARTWORK_MAX_PX,
+              true,
+            )
+          } else {
+            square
+          }
+        if (square !== it && square !== scaled) square.recycle()
+        val rounded = getRoundedCornerBitmap(scaled, 14f)
+        if (scaled !== it) scaled.recycle()
+        rounded
+      }
       bannerAlbumArt = albumArt?.let { getRoundedCornerBitmap(it, 44f) }
       accentColor = extractAccentColor(albumArt)
       // Update cache
@@ -308,7 +307,13 @@ constructor(
           repeatMode = repeatMode,
           queueItems = queueItems.toList(),
         )
-      if (!shouldSkipAdaptiveWidgetUpdate(lastAdaptiveWidgetState, adaptiveState, skipUnchangedAdaptive)) {
+      if (
+        !shouldSkipAdaptiveWidgetUpdate(
+          lastAdaptiveWidgetState,
+          adaptiveState,
+          skipUnchangedAdaptive,
+        )
+      ) {
         AdaptiveQueueWidgetService.queueData = queueItems
         val buildCompact = {
           createAdaptiveCompactRemoteViews(
@@ -1550,9 +1555,13 @@ internal fun resolveWidgetTrackDisplay(
   fallbackArtist: String,
 ): WidgetTrackDisplay {
   val title =
-    songTitle?.takeIf { it.isNotBlank() } ?: metadataTitle?.takeIf { it.isNotBlank() } ?: fallbackTitle
+    songTitle?.takeIf { it.isNotBlank() }
+      ?: metadataTitle?.takeIf { it.isNotBlank() }
+      ?: fallbackTitle
   val artist =
-    songArtist?.takeIf { it.isNotBlank() } ?: metadataArtist?.takeIf { it.isNotBlank() } ?: fallbackArtist
+    songArtist?.takeIf { it.isNotBlank() }
+      ?: metadataArtist?.takeIf { it.isNotBlank() }
+      ?: fallbackArtist
   val artworkUri =
     songThumbnailUrl?.takeIf { it.isNotBlank() } ?: metadataThumbnailUrl?.takeIf { it.isNotBlank() }
   return WidgetTrackDisplay(title = title, artist = artist, artworkUri = artworkUri)

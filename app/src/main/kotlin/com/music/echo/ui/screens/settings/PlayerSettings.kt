@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -44,7 +43,6 @@ import echo.music.iad1tya.constants.AutoSkipNextOnErrorKey
 import echo.music.iad1tya.constants.AutoplayOnAutomotiveConnectKey
 import echo.music.iad1tya.constants.CrossfadeEnabledKey
 import echo.music.iad1tya.constants.CrossmixStyleKey
-import echo.music.iad1tya.playback.smart.CrossmixStyle
 import echo.music.iad1tya.constants.DisableLoadMoreWhenRepeatAllKey
 import echo.music.iad1tya.constants.DownloadOnWifiOnlyKey
 import echo.music.iad1tya.constants.DownloadWithMetadataKey
@@ -72,7 +70,7 @@ import echo.music.iad1tya.constants.SkipSilenceKey
 import echo.music.iad1tya.constants.StopMusicOnTaskClearKey
 import echo.music.iad1tya.constants.UsbDacVolumeModeKey
 import echo.music.iad1tya.constants.VarispeedKey
-import echo.music.iad1tya.ui.component.DefaultDialog
+import echo.music.iad1tya.playback.smart.CrossmixStyle
 import echo.music.iad1tya.ui.component.EchoSwitch
 import echo.music.iad1tya.ui.component.EnumDialog
 import echo.music.iad1tya.ui.component.IconButton
@@ -105,12 +103,13 @@ fun PlayerSettings(
       defaultValue = AudioQuality.MEDIUM,
     )
 
-  val (crossfadeEnabled, _) =
-    rememberPreference(CrossfadeEnabledKey, defaultValue = false)
+  val (crossfadeEnabled, _) = rememberPreference(CrossfadeEnabledKey, defaultValue = false)
   val (crossmixStyleName, _) =
     rememberPreference(CrossmixStyleKey, defaultValue = CrossmixStyle.AUTO.name)
-  val crossmixStyle =
-    runCatching { CrossmixStyle.valueOf(crossmixStyleName) }.getOrDefault(CrossmixStyle.AUTO)
+  val crossmixStyle = runCatching {
+    CrossmixStyle.valueOf(crossmixStyleName)
+  }
+    .getOrDefault(CrossmixStyle.AUTO)
   val (persistentQueue, onPersistentQueueChange) =
     rememberPreference(PersistentQueueKey, defaultValue = true)
   val (skipSilence, onSkipSilenceChange) = rememberPreference(SkipSilenceKey, defaultValue = false)
@@ -580,9 +579,10 @@ fun PlayerSettings(
                   stringResource(
                     if (crossfadeEnabled) R.string.transitions_summary_crossfade_on
                     else R.string.transitions_summary_crossfade_off,
-                    if (crossmixStyle == CrossmixStyle.AUTO) stringResource(R.string.transitions_mode_auto)
+                    if (crossmixStyle == CrossmixStyle.AUTO)
+                      stringResource(R.string.transitions_mode_auto)
                     else crossmixStyle.title,
-                  )
+                  ),
                 )
               },
               onClick = { navController.navigate("settings/player/transitions") },
@@ -1248,7 +1248,7 @@ fun PlayerSettings(
           ),
           Material3SettingsItem(
             icon = painterResource(R.drawable.cast_tv),
-            title = { Text("Echo Connect (LAN Sync)") },
+            title = { Text("Kairo Connect (LAN Sync)") },
             description = {
               Text(
                 "Discover Kairo Music Desktop on your Wi-Fi for playback handoff, remote control, and podcast sync",

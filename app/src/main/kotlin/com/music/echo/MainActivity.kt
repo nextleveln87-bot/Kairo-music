@@ -9,7 +9,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
-import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -132,7 +131,6 @@ import coil3.toBitmap
 import com.music.echo.utils.HapticType
 import com.music.echo.utils.rememberHapticHelper
 import com.music.innertube.YouTube
-import echo.music.iad1tya.R
 import com.music.innertube.models.SongItem
 import com.music.innertube.models.WatchEndpoint
 import com.valentinilk.shimmer.LocalShimmerTheme
@@ -574,62 +572,49 @@ class MainActivity : ComponentActivity() {
       }
     }
 
-    val HasShownBirthdayNotificationKey = remember {
-      androidx.datastore.preferences.core.booleanPreferencesKey("has_shown_birthday_notification")
+    val lastShownBirthdayYearKey = remember {
+      androidx.datastore.preferences.core.intPreferencesKey("last_shown_birthday_year")
     }
     LaunchedEffect(Unit) {
+      // Trigger annually on Niraj Patil's birthday (17/06/2008) without locking to birth year.
       val today = java.time.LocalDate.now()
-      if (today.month == java.time.Month.OCTOBER && today.dayOfMonth == 14) {
+      if (today.month == java.time.Month.JUNE && today.dayOfMonth == 17) {
         val prefs = context.dataStore.data.first()
-        val hasShown = prefs[HasShownBirthdayNotificationKey] ?: false
-        if (!hasShown) {
+        val lastShownYear = prefs[lastShownBirthdayYearKey] ?: 0
+        if (lastShownYear != today.year) {
           if (
-            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU ||
-              androidx.core.content.ContextCompat.checkSelfPermission(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+              ContextCompat.checkSelfPermission(
                 context,
-                android.Manifest.permission.POST_NOTIFICATIONS,
-              ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                Manifest.permission.POST_NOTIFICATIONS,
+              ) == PackageManager.PERMISSION_GRANTED
           ) {
-
-            val channelId = "birthday_channel"
             val notificationManager =
               context.getSystemService(android.app.NotificationManager::class.java)
+                ?: return@LaunchedEffect
+            val channelId = "birthday_channel"
 
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-              val channel =
-                android.app.NotificationChannel(
-                  channelId,
-                  "Birthday",
-                  android.app.NotificationManager.IMPORTANCE_HIGH,
-                )
-              notificationManager.createNotificationChannel(channel)
-            }
-
-            val bitmap =
-              android.graphics.BitmapFactory.decodeResource(
-                context.resources,
-                R.drawable.birthday_image,
+            val channel =
+              android.app.NotificationChannel(
+                channelId,
+                "Birthday",
+                android.app.NotificationManager.IMPORTANCE_HIGH,
               )
+            notificationManager.createNotificationChannel(channel)
 
             val notification =
               androidx.core.app.NotificationCompat.Builder(context, channelId)
-                .setSmallIcon(R.drawable.echomusicnotification) // Use correct transparent echo icon
-                .setContentTitle("Happy Birthday Aditya!")
-                .setContentText("Today is the developer's birthday!")
-                .setLargeIcon(bitmap)
-                .setStyle(
-                  androidx.core.app.NotificationCompat.BigPictureStyle()
-                    .bigPicture(bitmap)
-                    .bigLargeIcon(null as android.graphics.Bitmap?),
-                )
+                .setSmallIcon(R.drawable.ic_launcher_nobg)
+                .setContentTitle("Happy Birthday Niraj!")
+                .setContentText("Today is the developer's birthday — enjoy Kairo Music!")
                 .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .build()
 
-            notificationManager.notify(1014, notification)
+            notificationManager.notify(617, notification)
 
             context.dataStore.edit { preferences ->
-              preferences[HasShownBirthdayNotificationKey] = true
+              preferences[lastShownBirthdayYearKey] = today.year
             }
           }
         }
@@ -747,17 +732,17 @@ class MainActivity : ComponentActivity() {
       val hapticHelper = rememberHapticHelper()
 
       whatsNewInfo?.let { info ->
-          echo.music.iad1tya.echomusic.updater.WhatsNewDialog(
-            version = BuildConfig.VERSION_NAME,
-            info = info,
-            onDismiss = {
-              echo.music.iad1tya.echomusic.updater.saveLastSeenChangelogVersion(
-                context,
-                BuildConfig.VERSION_NAME,
-              )
-              whatsNewInfo = null
-            },
-          )
+        echo.music.iad1tya.echomusic.updater.WhatsNewDialog(
+          version = BuildConfig.VERSION_NAME,
+          info = info,
+          onDismiss = {
+            echo.music.iad1tya.echomusic.updater.saveLastSeenChangelogVersion(
+              context,
+              BuildConfig.VERSION_NAME,
+            )
+            whatsNewInfo = null
+          },
+        )
       }
       val nothingTokens = MaterialTheme.nothing
       BoxWithConstraints(
@@ -796,6 +781,7 @@ class MainActivity : ComponentActivity() {
         val blockedArtists by
           dataStore.data
             .map { it[BlockedArtistsKey] ?: emptySet() }
+            .distinctUntilChanged()
             .collectAsState(initial = emptySet())
         LaunchedEffect(blockedArtists) {
           com.music.innertube.YouTube.blockedArtists = blockedArtists
@@ -803,6 +789,7 @@ class MainActivity : ComponentActivity() {
         val dislikedSongs by
           dataStore.data
             .map { it[DislikedSongsKey] ?: emptySet() }
+            .distinctUntilChanged()
             .collectAsState(initial = emptySet())
         LaunchedEffect(dislikedSongs) {
           com.music.innertube.YouTube.dislikedSongs = dislikedSongs
@@ -835,8 +822,8 @@ class MainActivity : ComponentActivity() {
         }
         val tabOpenedFromShortcut = remember {
           when (intent?.action) {
-            ACTION_SEARCH -> NavigationTab.LIBRARY
-            ACTION_LIBRARY -> NavigationTab.SEARCH
+            ACTION_SEARCH -> NavigationTab.SEARCH
+            ACTION_LIBRARY -> NavigationTab.LIBRARY
             else -> null
           }
         }
@@ -1814,6 +1801,7 @@ class MainActivity : ComponentActivity() {
                   startDestination =
                     when (tabOpenedFromShortcut ?: defaultOpenTab) {
                       NavigationTab.HOME -> Screens.Home
+                      NavigationTab.SEARCH -> Screens.Search
                       NavigationTab.LIBRARY -> Screens.Library
                       else -> Screens.Home
                     }.route,

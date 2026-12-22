@@ -33,7 +33,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.music.innertube.YouTube
-import com.music.innertube.utils.parseCookieString
+import com.music.innertube.utils.hasYouTubeAuthCookie
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.*
@@ -72,7 +72,7 @@ fun AccountSettingsScreen(
     rememberPreference(ListenBrainzEnabledKey, false)
   val (listenBrainzToken, onListenBrainzTokenChange) = rememberPreference(ListenBrainzTokenKey, "")
 
-  val isLoggedIn = remember(innerTubeCookie) { "SAPISID" in parseCookieString(innerTubeCookie) }
+  val isLoggedIn = remember(innerTubeCookie) { hasYouTubeAuthCookie(innerTubeCookie) }
   val (useLoginForBrowse, onUseLoginForBrowseChange) = rememberPreference(UseLoginForBrowse, true)
   val (ytmSync, onYtmSyncChange) = rememberPreference(YtmSyncKey, true)
 
@@ -554,7 +554,7 @@ fun AccountSettingsScreen(
         isInputValid = { fullText ->
           val cookieLine = fullText.lines().find { it.startsWith("***INNERTUBE COOKIE*** =") }
           val cookieValue = cookieLine?.substringAfter("***INNERTUBE COOKIE*** =")?.trim() ?: ""
-          cookieValue.isNotEmpty() && "SAPISID" in parseCookieString(cookieValue)
+          hasYouTubeAuthCookie(cookieValue)
         },
         extraContent = { InfoLabel(text = stringResource(R.string.token_adv_login_description)) },
       )

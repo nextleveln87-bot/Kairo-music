@@ -18,8 +18,7 @@ class MixDisplayTest {
 
   private fun item(id: String) = MediaItem.Builder().setMediaId(id).build()
 
-  @After
-  fun tearDown() = MixDisplay.clear()
+  @After fun tearDown() = MixDisplay.clear()
 
   @Test
   fun aMixClearsOnlyTheSongItShowed() {

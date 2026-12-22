@@ -156,15 +156,18 @@ class PlayerConnection(
     val shown = MixDisplay.item ?: return null
     val currentId = runCatching { player.currentMediaItem?.mediaId }.getOrNull() ?: return null
     if (shown.mediaId == currentId) return null
-    val nextIndex =
-      runCatching { player.nextMediaItemIndex }
-        .getOrDefault(androidx.media3.common.C.INDEX_UNSET)
+    val nextIndex = runCatching {
+      player.nextMediaItemIndex
+    }
+      .getOrDefault(androidx.media3.common.C.INDEX_UNSET)
     if (nextIndex == androidx.media3.common.C.INDEX_UNSET) return null
     val nextId = runCatching { player.getMediaItemAt(nextIndex).mediaId }.getOrNull()
     return shown.takeIf { it.mediaId == nextId }
   }
 
-  /** The position the screen shows: during a mix, the next song's once it is shown (see MixDisplay). */
+  /**
+   * The position the screen shows: during a mix, the next song's once it is shown (see MixDisplay).
+   */
   val displayPosition: Long
     get() = mixShownItem()?.let { MixDisplay.positionMs() } ?: player.currentPosition
 
@@ -172,11 +175,21 @@ class PlayerConnection(
   val displayDuration: Long
     get() {
       mixShownItem()?.let { item ->
-        item.mediaMetadata.durationMs?.takeIf { it > 0 }?.let { return it }
-        item.metadata?.duration?.takeIf { it > 0 }?.let { return it * 1000L }
+        item.mediaMetadata.durationMs
+          ?.takeIf { it > 0 }
+          ?.let {
+            return it
+          }
+        item.metadata
+          ?.duration
+          ?.takeIf { it > 0 }
+          ?.let {
+            return it * 1000L
+          }
       }
       return player.duration
     }
+
   val currentSong = mediaMetadata.flatMapLatest { database.song(it?.id) }
   val currentLyrics = mediaMetadata.flatMapLatest { mediaMetadata ->
     database.lyrics(mediaMetadata?.id)
@@ -219,8 +232,9 @@ class PlayerConnection(
   val canSkipNext = MutableStateFlow(true)
 
   /** Songs the Mix has analyzed out of those still to come, for the queue sheet. */
-  val analysisProgress: kotlinx.coroutines.flow.StateFlow<
-      echo.music.iad1tya.playback.mix.AnalysisQueue.Progress
+  val analysisProgress:
+    kotlinx.coroutines.flow.StateFlow<
+      echo.music.iad1tya.playback.mix.AnalysisQueue.Progress,
     >
     get() = service.analysisProgress
 
@@ -709,7 +723,8 @@ class PlayerConnection(
             old.first?.id == new.first?.id && old.second == new.second
           }
           .collectLatest { (metadata, enabled) ->
-            sponsorBlockSegments.value = TrackSponsorBlockSegments(videoId = null, segments = emptyList())
+            sponsorBlockSegments.value =
+              TrackSponsorBlockSegments(videoId = null, segments = emptyList())
             if (enabled && metadata != null) {
               val videoId = metadata.id
               val fetched = sponsorBlockRepository.getSkipSegments(videoId)
@@ -776,7 +791,11 @@ internal fun findSponsorBlockSkipTargetMs(
   if (segmentVideoId != currentMediaId || trackSegments.segments.isEmpty()) return null
   val currentPosSec = currentPositionMs / 1000f
   for (segment in trackSegments.segments) {
-    if (segment.segment.size >= 2 && currentPosSec >= segment.segment[0] && currentPosSec < segment.segment[1]) {
+    if (
+      segment.segment.size >= 2 &&
+        currentPosSec >= segment.segment[0] &&
+        currentPosSec < segment.segment[1]
+    ) {
       return (segment.segment[1] * 1000).toLong()
     }
   }

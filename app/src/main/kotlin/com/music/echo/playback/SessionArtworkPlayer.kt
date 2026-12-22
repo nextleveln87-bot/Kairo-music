@@ -57,9 +57,11 @@ class SessionArtworkPlayer(
     sessionMetadata(MixDisplay.item?.mediaMetadata ?: super.getMediaMetadata())
 
   // During a mix the session shows the next song (see [MixDisplay]): its position and length.
-  override fun getCurrentPosition(): Long = MixDisplay.item?.let { MixDisplay.positionMs() } ?: super.getCurrentPosition()
+  override fun getCurrentPosition(): Long =
+    MixDisplay.item?.let { MixDisplay.positionMs() } ?: super.getCurrentPosition()
 
-  override fun getContentPosition(): Long = MixDisplay.item?.let { MixDisplay.positionMs() } ?: super.getContentPosition()
+  override fun getContentPosition(): Long =
+    MixDisplay.item?.let { MixDisplay.positionMs() } ?: super.getContentPosition()
 
   override fun getDuration(): Long =
     MixDisplay.item?.mediaMetadata?.durationMs?.takeIf { it > 0 } ?: super.getDuration()
@@ -150,13 +152,15 @@ class SessionArtworkPlayer(
   // After a playback error the player is idle, and a skip from Android Auto only
   // moved the position: the next track never started and Auto kept showing the
   // error. Skips from the session restart playback in that case.
-  override fun seekToNext() = withSkipFade(towardNext = true) {
-    seekRecoveringFromError { super.seekToNext() }
-  }
+  override fun seekToNext() =
+    withSkipFade(towardNext = true) {
+      seekRecoveringFromError { super.seekToNext() }
+    }
 
-  override fun seekToNextMediaItem() = withSkipFade(towardNext = true) {
-    seekRecoveringFromError { super.seekToNextMediaItem() }
-  }
+  override fun seekToNextMediaItem() =
+    withSkipFade(towardNext = true) {
+      seekRecoveringFromError { super.seekToNextMediaItem() }
+    }
 
   override fun seekToPrevious() {
     settlePendingSkip?.invoke()
@@ -192,8 +196,8 @@ class SessionArtworkPlayer(
   }
 
   /**
-   * Fades to the previous song, picked now so the wait (the song ending on its own, the queue
-   * being edited) can't change where it lands.
+   * Fades to the previous song, picked now so the wait (the song ending on its own, the queue being
+   * edited) can't change where it lands.
    */
   private fun fadeToPreviousItem() {
     val target = previousMediaItemIndex

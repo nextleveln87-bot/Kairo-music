@@ -76,8 +76,8 @@ import echo.music.iad1tya.ui.theme.nothing
 import kotlin.math.roundToInt
 
 /**
- * Compact circular "Mix (Beta)" action button designed to sit inline with Save and Play on
- * playlist and album headers, matching Echo Music's 48dp circular action buttons.
+ * Compact circular "Mix (Beta)" action button designed to sit inline with Save and Play on playlist
+ * and album headers, matching Echo Music's 48dp circular action buttons.
  */
 @Composable
 fun MixPlayButton(modifier: Modifier = Modifier, onPlay: () -> Unit) {
@@ -119,9 +119,7 @@ fun MixPlayButton(modifier: Modifier = Modifier, onPlay: () -> Unit) {
   }
 }
 
-/**
- * Styled Mix (Beta) confirmation popup matching Echo Music's Material 3 / Nothing aesthetics.
- */
+/** Styled Mix (Beta) confirmation popup matching Echo Music's Material 3 / Nothing aesthetics. */
 @Composable
 private fun MixStartDialog(onDismiss: () -> Unit, onStart: (pickBest: Boolean) -> Unit) {
   val isNothing = MaterialTheme.isNothingTheme
@@ -458,8 +456,7 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
 
           if (analysis.total > 0) {
             Spacer(Modifier.height(10.dp))
-            val fraction =
-              (analysis.ready.toFloat() / analysis.total.toFloat()).coerceIn(0f, 1f)
+            val fraction = (analysis.ready.toFloat() / analysis.total.toFloat()).coerceIn(0f, 1f)
             val pct = (fraction * 100f).roundToInt()
             Surface(
               shape = RoundedCornerShape(14.dp),
@@ -478,7 +475,11 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
                       if (analysis.complete) {
                         stringResource(R.string.mix_analysis_done, analysis.total)
                       } else {
-                        stringResource(R.string.mix_analysis_progress, analysis.ready, analysis.total)
+                        stringResource(
+                          R.string.mix_analysis_progress,
+                          analysis.ready,
+                          analysis.total,
+                        )
                       },
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                     color = if (isNothing) tokens.textPrimary else colors.onSurfaceVariant,
@@ -500,8 +501,7 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
                   progress = { fraction },
                   strokeCap = StrokeCap.Round,
                   color = if (isNothing) NothingRed else colors.primary,
-                  trackColor =
-                    if (isNothing) tokens.surface1 else colors.surfaceContainerHighest,
+                  trackColor = if (isNothing) tokens.surface1 else colors.surfaceContainerHighest,
                   modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
                 )
               }
@@ -541,7 +541,8 @@ fun MixBars(
     transition.animateFloat(
       initialValue = 0f,
       targetValue = 1f,
-      animationSpec = infiniteRepeatable(tween(beatMs * 2, easing = LinearEasing), RepeatMode.Restart),
+      animationSpec =
+        infiniteRepeatable(tween(beatMs * 2, easing = LinearEasing), RepeatMode.Restart),
       label = "MixBarsPhase",
     )
   val rest = floatArrayOf(0.45f, 0.8f, 0.6f, 0.35f)
@@ -593,9 +594,7 @@ fun rememberMixPulse(active: Boolean, bpm: Float?): androidx.compose.runtime.Sta
   }
 }
 
-/**
- * Mix status tag on the music page, styled to match Echo Music's audio codec badge.
- */
+/** Mix status tag on the music page, styled to match Echo Music's audio codec badge. */
 @Composable
 fun MixStatusPill(
   mixOn: Boolean,
@@ -658,8 +657,7 @@ fun MixStatusPill(
           if (phase == 2) {
             drawRect(
               color =
-                if (isNothing) NothingRed.copy(alpha = 0.16f)
-                else contentColor.copy(alpha = 0.14f),
+                if (isNothing) NothingRed.copy(alpha = 0.16f) else contentColor.copy(alpha = 0.14f),
               size = Size(size.width * blendProgress, size.height),
             )
           }

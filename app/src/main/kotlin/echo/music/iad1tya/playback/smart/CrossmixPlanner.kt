@@ -18,7 +18,11 @@ enum class CrossmixStyle(
   val subtitle: String,
   val category: StyleUse,
 ) {
-  AUTO("Auto (Smart)", "Beat-matched DJ mix, chosen from both songs' beats, phrases and voices", StyleUse.Everyday),
+  AUTO(
+    "Auto (Smart)",
+    "Beat-matched DJ mix, chosen from both songs' beats, phrases and voices",
+    StyleUse.Everyday,
+  ),
   SMOOTH_BLEND("Smooth Blend", "Equal-power vocal-safe crossfade", StyleUse.Everyday),
   BASS_SWAP("Bass Swap", "Swaps low-end cleanly on the drop", StyleUse.Everyday),
   ECHO_FADE("Echo Fade", "Soft delay tail on the outgoing track", StyleUse.Fall),
@@ -54,7 +58,10 @@ data class CrossmixEnvelope(
 )
 
 object CrossmixPlanner {
-  /** Resolves effective crossfade duration in milliseconds given base slider seconds and length preset. */
+  /**
+   * Resolves effective crossfade duration in milliseconds given base slider seconds and length
+   * preset.
+   */
   fun effectiveDurationMs(baseSeconds: Float, length: CrossmixLength): Long {
     val clamped = (baseSeconds * length.multiplier).coerceIn(1.5f, 18f)
     return (clamped * 1000f).toLong()
@@ -75,7 +82,8 @@ object CrossmixPlanner {
     if (outgoingLoudness != null && incomingLoudness != null) {
       val diff = incomingLoudness - outgoingLoudness
       return when {
-        diff > 0.12 -> if (settings.stunts) CrossmixStyle.ENERGY_LIFT else CrossmixStyle.FILTER_SWEEP
+        diff > 0.12 ->
+          if (settings.stunts) CrossmixStyle.ENERGY_LIFT else CrossmixStyle.FILTER_SWEEP
         diff < -0.12 -> CrossmixStyle.CHILL_DROP
         else -> CrossmixStyle.BASS_SWAP
       }

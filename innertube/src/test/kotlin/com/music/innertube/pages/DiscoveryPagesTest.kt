@@ -28,8 +28,7 @@ class DiscoveryPagesTest {
   }
 
   private fun load(name: String): BrowseResponse {
-    val text =
-      javaClass.classLoader!!.getResource("discovery/$name")!!.readText(Charsets.UTF_8)
+    val text = javaClass.classLoader!!.getResource("discovery/$name")!!.readText(Charsets.UTF_8)
     return json.decodeFromString(BrowseResponse.serializer(), text)
   }
 
@@ -39,7 +38,11 @@ class DiscoveryPagesTest {
 
     assertEquals("IT", page.selectedCountry)
     val codes = page.countries.map { it.code }
-    assertEquals("Italy is listed once even though YouTube repeats it", 1, codes.count { it == "IT" })
+    assertEquals(
+      "Italy is listed once even though YouTube repeats it",
+      1,
+      codes.count { it == "IT" },
+    )
     assertTrue(ChartsPage.WORLDWIDE in codes)
     assertTrue("US" in codes)
     assertTrue(page.countries.size > 60)
@@ -72,7 +75,9 @@ class DiscoveryPagesTest {
   fun countryCodeIsReadFromEntityKey() {
     assertEquals(
       "IT",
-      ChartsPage.countryCode("EidleHBsb3JlX2NoYXJ0c19jb3VudHJ5X21lbnVfMzE2NzY2NTY3SVQgkQEoAQ%3D%3D"),
+      ChartsPage.countryCode(
+        "EidleHBsb3JlX2NoYXJ0c19jb3VudHJ5X21lbnVfMzE2NzY2NTY3SVQgkQEoAQ%3D%3D",
+      ),
     )
     assertEquals(null, ChartsPage.countryCode("not base64 at all"))
     assertEquals(null, ChartsPage.countryCode(null))
@@ -80,7 +85,8 @@ class DiscoveryPagesTest {
 
   @Test
   fun formDataIsSentOnlyWhenGiven() {
-    val withCountry = json.encodeToString(BrowseBody.FormData.serializer(), BrowseBody.FormData(listOf("IT")))
+    val withCountry =
+      json.encodeToString(BrowseBody.FormData.serializer(), BrowseBody.FormData(listOf("IT")))
     assertEquals("""{"selectedValues":["IT"]}""", withCountry)
   }
 
@@ -105,7 +111,8 @@ class DiscoveryPagesTest {
     assertTrue(items.size > 30)
     assertTrue(
       items.all {
-        it.endpoint.browseId == "FEmusic_moods_and_genres_category" && !it.endpoint.params.isNullOrBlank()
+        it.endpoint.browseId == "FEmusic_moods_and_genres_category" &&
+          !it.endpoint.params.isNullOrBlank()
       },
     )
   }

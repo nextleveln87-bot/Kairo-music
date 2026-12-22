@@ -85,14 +85,26 @@ constructor(
           return@withContext false
         }
 
-        // Fetch liked songs count
-        val likedResult = runCatching {
-          Spotify.likedSongs(limit = 1, offset = 0).getOrNull()?.total
+        // Fetch liked songs count and paginate all playlists with 401 token refresh retry
+        val likedCount = runCatching {
+          spotifyImportRepository.withAuthenticatedRetry {
+            Spotify.likedSongs(limit = 1, offset = 0).getOrThrow().total
+          }
         }
-        val likedCount = likedResult.getOrNull()
+          .getOrNull()
 
-        // Fetch user playlists
-        val playlists = Spotify.myPlaylists(limit = 50, offset = 0).getOrThrow().items
+        val playlists = mutableListOf<SpotifyPlaylist>()
+        var offset = 0
+        val limit = 50
+        while (true) {
+          val page = spotifyImportRepository.withAuthenticatedRetry {
+            Spotify.myPlaylists(limit = limit, offset = offset).getOrThrow()
+          }
+          if (page.items.isEmpty()) break
+          playlists += page.items
+          offset += page.items.size
+          if (offset >= page.total || page.items.size < limit) break
+        }
 
         _uiState.update {
           it.copy(

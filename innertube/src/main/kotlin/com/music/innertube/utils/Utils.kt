@@ -107,14 +107,50 @@ fun sha1(str: String): String = MessageDigest.getInstance("SHA-1").digest(str.to
 
 fun parseCookieString(cookie: String): Map<String, String> =
   cookie
-    .split("; ")
-    .filter { it.isNotEmpty() }
+    .split(';')
     .mapNotNull { part ->
       val splitIndex = part.indexOf('=')
-      if (splitIndex == -1) null
-      else part.substring(0, splitIndex) to part.substring(splitIndex + 1)
+      if (splitIndex <= 0) null
+      else part.substring(0, splitIndex).trim() to part.substring(splitIndex + 1).trim()
     }
+    .filter { it.first.isNotEmpty() }
     .toMap()
+
+fun hasYouTubeAuthCookie(cookieMap: Map<String, String>): Boolean =
+  !cookieMap["SAPISID"].isNullOrBlank() ||
+    !cookieMap["__Secure-3PAPISID"].isNullOrBlank() ||
+    !cookieMap["__Secure-1PAPISID"].isNullOrBlank()
+
+fun hasYouTubeAuthCookie(cookie: String?): Boolean =
+  !cookie.isNullOrBlank() && hasYouTubeAuthCookie(parseCookieString(cookie))
+
+fun buildYouTubeAuthorizationHeader(
+  cookieMap: Map<String, String>,
+  origin: String,
+  timestampSeconds: Long = System.currentTimeMillis() / 1000,
+): String? {
+  val tokens = buildList {
+    cookieMap["SAPISID"]
+      ?.takeIf { it.isNotBlank() }
+      ?.let { sapisid ->
+        val hash = sha1("$timestampSeconds $sapisid $origin")
+        add("SAPISIDHASH ${timestampSeconds}_$hash")
+      }
+    cookieMap["__Secure-1PAPISID"]
+      ?.takeIf { it.isNotBlank() }
+      ?.let { sapisid1p ->
+        val hash = sha1("$timestampSeconds $sapisid1p $origin")
+        add("SAPISID1PHASH ${timestampSeconds}_$hash")
+      }
+    cookieMap["__Secure-3PAPISID"]
+      ?.takeIf { it.isNotBlank() }
+      ?.let { sapisid3p ->
+        val hash = sha1("$timestampSeconds $sapisid3p $origin")
+        add("SAPISID3PHASH ${timestampSeconds}_$hash")
+      }
+  }
+  return if (tokens.isEmpty()) null else tokens.joinToString(" ")
+}
 
 fun String.parseTime(): Int? {
   try {

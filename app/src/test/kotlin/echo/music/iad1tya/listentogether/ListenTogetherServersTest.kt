@@ -76,7 +76,8 @@ class ListenTogetherServersTest {
         onClose = { bodyClosed.set(true) },
       )
 
-    val server = ListenTogetherServers.fetchServer(client = client, url = "https://example.com/s.json")
+    val server =
+      ListenTogetherServers.fetchServer(client = client, url = "https://example.com/s.json")
 
     assertNotNull(server)
     assertEquals("Test Node", server?.name)
@@ -95,7 +96,8 @@ class ListenTogetherServersTest {
         onClose = { bodyClosed.set(true) },
       )
 
-    val server = ListenTogetherServers.fetchServer(client = client, url = "https://example.com/s.json")
+    val server =
+      ListenTogetherServers.fetchServer(client = client, url = "https://example.com/s.json")
 
     assertNull(server)
     assertTrue("HTTP ResponseBody must be closed even on non-2xx responses", bodyClosed.get())

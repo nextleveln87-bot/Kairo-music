@@ -89,73 +89,73 @@ fun YouTubeBrowseScreen(
     }
 
     sections.forEachIndexed { index, (title, sectionItems) ->
-    if (title != null && sections.size > 1) {
-      item(key = "section_$index", span = { GridItemSpan(maxLineSpan) }) {
-        NavigationTitle(title = title)
+      if (title != null && sections.size > 1) {
+        item(key = "section_$index", span = { GridItemSpan(maxLineSpan) }) {
+          NavigationTitle(title = title)
+        }
       }
-    }
-    items(items = sectionItems, key = { it.id }) { item ->
-      YouTubeGridItem(
-        item = item,
-        isActive =
-          when (item) {
-            is SongItem -> mediaMetadata?.id == item.id
-            is AlbumItem -> mediaMetadata?.album?.id == item.id
-            else -> false
-          },
-        isPlaying = isPlaying,
-        fillMaxWidth = true,
-        coroutineScope = coroutineScope,
-        modifier =
-          Modifier.combinedClickable(
-              onClick = {
-                when (item) {
-                  is SongItem -> {
-                    if (item.id == mediaMetadata?.id) {
-                      playerConnection.togglePlayPause()
-                    } else {
-                      playerConnection.playQueue(YouTubeQueue.radio(item.toMediaMetadata()))
+      items(items = sectionItems, key = { it.id }) { item ->
+        YouTubeGridItem(
+          item = item,
+          isActive =
+            when (item) {
+              is SongItem -> mediaMetadata?.id == item.id
+              is AlbumItem -> mediaMetadata?.album?.id == item.id
+              else -> false
+            },
+          isPlaying = isPlaying,
+          fillMaxWidth = true,
+          coroutineScope = coroutineScope,
+          modifier =
+            Modifier.combinedClickable(
+                onClick = {
+                  when (item) {
+                    is SongItem -> {
+                      if (item.id == mediaMetadata?.id) {
+                        playerConnection.togglePlayPause()
+                      } else {
+                        playerConnection.playQueue(YouTubeQueue.radio(item.toMediaMetadata()))
+                      }
+                    }
+                    is AlbumItem -> navController.navigate("album/${item.id}")
+                    is ArtistItem -> navController.navigate("artist/${item.id}")
+                    is PlaylistItem -> navController.navigate("online_playlist/${item.id}")
+                  }
+                },
+                onLongClick = {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  menuState.show {
+                    when (item) {
+                      is SongItem ->
+                        YouTubeSongMenu(
+                          song = item,
+                          navController = navController,
+                          onDismiss = menuState::dismiss,
+                        )
+                      is AlbumItem ->
+                        YouTubeAlbumMenu(
+                          albumItem = item,
+                          navController = navController,
+                          onDismiss = menuState::dismiss,
+                        )
+                      is ArtistItem ->
+                        YouTubeArtistMenu(
+                          artist = item,
+                          onDismiss = menuState::dismiss,
+                        )
+                      is PlaylistItem ->
+                        YouTubePlaylistMenu(
+                          playlist = item,
+                          coroutineScope = coroutineScope,
+                          onDismiss = menuState::dismiss,
+                        )
                     }
                   }
-                  is AlbumItem -> navController.navigate("album/${item.id}")
-                  is ArtistItem -> navController.navigate("artist/${item.id}")
-                  is PlaylistItem -> navController.navigate("online_playlist/${item.id}")
-                }
-              },
-              onLongClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                menuState.show {
-                  when (item) {
-                    is SongItem ->
-                      YouTubeSongMenu(
-                        song = item,
-                        navController = navController,
-                        onDismiss = menuState::dismiss,
-                      )
-                    is AlbumItem ->
-                      YouTubeAlbumMenu(
-                        albumItem = item,
-                        navController = navController,
-                        onDismiss = menuState::dismiss,
-                      )
-                    is ArtistItem ->
-                      YouTubeArtistMenu(
-                        artist = item,
-                        onDismiss = menuState::dismiss,
-                      )
-                    is PlaylistItem ->
-                      YouTubePlaylistMenu(
-                        playlist = item,
-                        coroutineScope = coroutineScope,
-                        onDismiss = menuState::dismiss,
-                      )
-                  }
-                }
-              },
-            )
-            .animateItem(),
-      )
-    }
+                },
+              )
+              .animateItem(),
+        )
+      }
     }
   }
 

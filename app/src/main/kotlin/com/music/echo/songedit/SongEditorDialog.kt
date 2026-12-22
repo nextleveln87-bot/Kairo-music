@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -58,8 +56,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Rich song metadata, cover art, and local lyrics editor adapted from Mochy's songedit flow,
- * styled to match Echo Music's Material 3 dialogs.
+ * Rich song metadata, cover art, and local lyrics editor adapted from Mochy's songedit flow, styled
+ * to match Echo Music's Material 3 dialogs.
  */
 @Composable
 fun SongEditorDialog(
@@ -236,7 +234,9 @@ fun SongEditorDialog(
           )
           OutlinedButton(
             onClick = {
-              lyricsPicker.launch(arrayOf("text/*", "application/ttml+xml", "application/octet-stream"))
+              lyricsPicker.launch(
+                arrayOf("text/*", "application/ttml+xml", "application/octet-stream"),
+              )
             },
           ) {
             Text("Import .lrc / .srt")
@@ -288,7 +288,9 @@ fun SongEditorDialog(
                   ),
                 )
                 val firstArtist = song.artists.firstOrNull()
-                if (firstArtist != null && newArtist.isNotEmpty() && newArtist != firstArtist.name) {
+                if (
+                  firstArtist != null && newArtist.isNotEmpty() && newArtist != firstArtist.name
+                ) {
                   update(firstArtist.copy(name = newArtist))
                 }
                 if (trimmedLyrics.isNotEmpty()) {

@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.music.innertube.utils.parseCookieString
+import com.music.innertube.utils.hasYouTubeAuthCookie
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.CONTENT_TYPE_HEADER
@@ -171,12 +171,12 @@ fun LibraryPlaylistsScreen(
     backStackEntry?.savedStateHandle?.getStateFlow("scrollToTop", false)?.collectAsState()
 
   val (innerTubeCookie) = rememberPreference(InnerTubeCookieKey, "")
-  val isLoggedIn = remember(innerTubeCookie) { "SAPISID" in parseCookieString(innerTubeCookie) }
+  val isLoggedIn = remember(innerTubeCookie) { hasYouTubeAuthCookie(innerTubeCookie) }
 
   val (ytmSync) = rememberPreference(YtmSyncKey, true)
 
-  LaunchedEffect(Unit) {
-    if (ytmSync) {
+  LaunchedEffect(isLoggedIn, ytmSync) {
+    if (isLoggedIn && ytmSync) {
       withContext(Dispatchers.IO) { viewModel.sync() }
     }
   }

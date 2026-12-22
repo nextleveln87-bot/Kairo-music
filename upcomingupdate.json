@@ -46,7 +46,8 @@
     "Bluetooth / Car Display: keep MediaLibrarySession metadata active on car head units when the screen locks by skipping ScreenOffVolumeKeyController remote-session takeover on Bluetooth and car audio routes (#1042)",
     "Widgets: fix Echo Adaptive Player widget title and cover art failing to update on song changes by reducing multi-layout RemoteViews bitmap size under Binder limits, falling back to live metadata, and refreshing immediately on track transitions (#921)",
     "Playback: parse Monochrome artistNames and millisecond durations in ExtraAudioSources, and enforce core-title matching plus alternate-version rejection in TrackMatcher so soundtrack/remake mismatches fall back cleanly (#1033)",
-    "Playback: prevent SponsorBlock intro segments and pending silence skips from carrying over seek offsets to the next track during automatic queue transitions (#912)"
+    "Playback: prevent SponsorBlock intro segments and pending silence skips from carrying over seek offsets to the next track during automatic queue transitions (#912)",
+    "Auth & Sync: stabilize Google/YouTube Music WebView login (strip X-Requested-With, serialize cookie reset, support popup auth windows, wait for SAPISID/__Secure-3PAPISID auth cookies & ytcfg tokens, support SAPISID1PHASH/3PHASH headers, trigger full sync upon login, make InnerTube library/playlist parsing resilient to non-shelf header sections), paginate full Spotify playlists and Liked Songs with REST fallback & 401 refresh retry, tune gradle.properties for 4-core/24GB builds, configure June 17 developer birthday notification without birth-year lock, and finalize Kairo Music branding/contact links"
   ],
   "contributors": [
     "PurveshShinde"

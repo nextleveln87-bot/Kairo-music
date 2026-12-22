@@ -6,16 +6,15 @@ We release patches for security vulnerabilities in the following versions:
 
 | Version | Supported |
 | ------- | --------- |
-| 1.3.x   | Yes       |
-| 1.4.x   | Yes       |
-| < 1.3   | No        |
+| 1.0.x   | Yes       |
+| < 1.0   | No        |
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in Echo Music, please report it responsibly:
+If you discover a security vulnerability in Kairo Music, please report it responsibly:
 
 1. **Do NOT** create a public GitHub issue
-2. Email us at: [security@echomusic.fun](mailto:security@echomusic.fun)
+2. Email us at: [patilniraj878060@gmail.com](mailto:patilniraj878060@gmail.com)
 3. Include the following information:
    - Description of the vulnerability
    - Steps to reproduce
@@ -49,7 +48,7 @@ The following files contain sensitive information and should never be committed:
 
 ## Data Privacy
 
-Echo Music is committed to user privacy:
+Kairo Music is committed to user privacy:
 
 - **No personal data collection**: We do not collect personal information
 - **Local storage**: User data is stored locally on the device
@@ -60,7 +59,7 @@ Echo Music is committed to user privacy:
 
 For security-related questions or to report vulnerabilities:
 
-- Email: [security@echomusic.fun](mailto:security@echomusic.fun)
+- Email: [patilniraj878060@gmail.com](mailto:patilniraj878060@gmail.com)
 - GitHub: Create a private security advisory
 
-Thank you for helping keep Echo Music secure!
+Thank you for helping keep Kairo Music secure!

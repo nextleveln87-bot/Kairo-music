@@ -35,7 +35,8 @@ object SongCoverFiles {
             .scale(Scale.FILL)
             .allowHardware(false)
             .build()
-        val decoded = context.imageLoader.execute(request).image?.toBitmap() ?: return@withContext null
+        val decoded =
+          context.imageLoader.execute(request).image?.toBitmap() ?: return@withContext null
         val file = File(folder(context), "${safe(songId)}.${System.currentTimeMillis()}.webp")
         write(centerCropSquare(decoded), file)
         Uri.fromFile(file).toString()
@@ -69,17 +70,18 @@ object SongCoverFiles {
   private fun centerCropSquare(src: Bitmap): Bitmap {
     val side = minOf(src.width, src.height)
     val out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
-    Canvas(out).drawBitmap(
-      src,
-      Rect(
-        (src.width - side) / 2,
-        (src.height - side) / 2,
-        (src.width + side) / 2,
-        (src.height + side) / 2,
-      ),
-      Rect(0, 0, SIZE, SIZE),
-      Paint(Paint.FILTER_BITMAP_FLAG),
-    )
+    Canvas(out)
+      .drawBitmap(
+        src,
+        Rect(
+          (src.width - side) / 2,
+          (src.height - side) / 2,
+          (src.width + side) / 2,
+          (src.height + side) / 2,
+        ),
+        Rect(0, 0, SIZE, SIZE),
+        Paint(Paint.FILTER_BITMAP_FLAG),
+      )
     return out
   }
 }

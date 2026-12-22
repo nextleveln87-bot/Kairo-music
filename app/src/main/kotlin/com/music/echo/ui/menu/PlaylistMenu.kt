@@ -45,7 +45,7 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
 import com.music.innertube.YouTube
-import com.music.innertube.utils.parseCookieString
+import com.music.innertube.utils.hasYouTubeAuthCookie
 import echo.music.iad1tya.LocalDatabase
 import echo.music.iad1tya.LocalDownloadUtil
 import echo.music.iad1tya.LocalListenTogetherManager
@@ -98,7 +98,7 @@ fun PlaylistMenu(
   var songs by remember { mutableStateOf(emptyList<Song>()) }
 
   val (innerTubeCookie) = rememberPreference(InnerTubeCookieKey, "")
-  val isSignedIn = remember(innerTubeCookie) { "SAPISID" in parseCookieString(innerTubeCookie) }
+  val isSignedIn = remember(innerTubeCookie) { hasYouTubeAuthCookie(innerTubeCookie) }
   var isSyncing by remember { mutableStateOf(false) }
   var syncedCount by remember { mutableIntStateOf(0) }
   var isSyncComplete by remember { mutableStateOf(false) }

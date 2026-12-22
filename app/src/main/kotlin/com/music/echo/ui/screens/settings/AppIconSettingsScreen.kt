@@ -206,7 +206,7 @@ fun AppIconSettingsScreen(
           ),
           AppIconOption(
             AppIconType.ECHO_CAT,
-            "Echo Cat",
+            "Kairo Cat",
             "A playful cat by Alarp_Svc",
             R.mipmap.echo_cat_icon,
           ),

@@ -140,7 +140,11 @@ fun ChartsScreen(
     menuState.show {
       when (item) {
         is SongItem ->
-          YouTubeSongMenu(song = item, navController = navController, onDismiss = menuState::dismiss)
+          YouTubeSongMenu(
+            song = item,
+            navController = navController,
+            onDismiss = menuState::dismiss,
+          )
         is AlbumItem ->
           YouTubeAlbumMenu(
             albumItem = item,
@@ -381,7 +385,9 @@ fun ChartsScreen(
   }
 }
 
-/** A ranked chart row like YouTube Music's: position, trend arrow, round picture, name, subtitle. */
+/**
+ * A ranked chart row like YouTube Music's: position, trend arrow, round picture, name, subtitle.
+ */
 @Composable
 private fun RankedRow(
   item: YTItem,

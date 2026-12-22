@@ -210,7 +210,10 @@ constructor(
    */
   override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
     if (controller.packageName in trustedAutomotivePackages) {
-      echo.music.iad1tya.playback.mix.MixDiagLog.log("car", "Android Auto disconnected (${controller.packageName})")
+      echo.music.iad1tya.playback.mix.MixDiagLog.log(
+        "car",
+        "Android Auto disconnected (${controller.packageName})",
+      )
     }
     super.onDisconnected(session, controller)
   }
@@ -263,7 +266,10 @@ constructor(
   ): MediaSession.ConnectionResult {
     val connectionResult = super.onConnect(session, controller)
     if (isVerifiedAutomotiveController(controller)) {
-      echo.music.iad1tya.playback.mix.MixDiagLog.log("car", "Android Auto connected (${controller.packageName})")
+      echo.music.iad1tya.playback.mix.MixDiagLog.log(
+        "car",
+        "Android Auto connected (${controller.packageName})",
+      )
     }
     val availableSessionCommands =
       if (isAuthorizedController(session, controller)) {

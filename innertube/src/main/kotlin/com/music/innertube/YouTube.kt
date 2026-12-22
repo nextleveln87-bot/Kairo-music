@@ -8,10 +8,8 @@ import com.music.innertube.models.ArtistItem
 import com.music.innertube.models.BrowseEndpoint
 import com.music.innertube.models.GridRenderer
 import com.music.innertube.models.MediaInfo
-import com.music.innertube.models.MusicCarouselShelfRenderer
 import com.music.innertube.models.MusicResponsiveListItemRenderer
 import com.music.innertube.models.MusicShelfRenderer
-import com.music.innertube.models.MusicTwoRowItemRenderer
 import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.Run
 import com.music.innertube.models.SearchSuggestions
@@ -1032,6 +1030,11 @@ object YouTube {
       }
     }
 
+    val songShelf =
+      secondarySectionList?.contents?.firstOrNull {
+        it.musicPlaylistShelfRenderer != null || it.musicShelfRenderer != null
+      }
+
     PlaylistPage(
       playlist =
         PlaylistItem(
@@ -1072,30 +1075,19 @@ object YouTube {
           isEditable = editable,
         ),
       songs =
-        response.contents
-          ?.twoColumnBrowseResultsRenderer
-          ?.secondaryContents
-          ?.sectionListRenderer
-          ?.contents
-          ?.firstOrNull()
+        songShelf
           ?.let { content ->
             content.musicPlaylistShelfRenderer?.contents?.getItems()
               ?: content.musicShelfRenderer?.contents?.getItems()
           }
           ?.mapNotNull { PlaylistPage.fromMusicResponsiveListItemRenderer(it) } ?: emptyList(),
       songsContinuation =
-        response.contents
-          ?.twoColumnBrowseResultsRenderer
-          ?.secondaryContents
-          ?.sectionListRenderer
-          ?.contents
-          ?.firstOrNull()
-          ?.let { content ->
-            content.musicPlaylistShelfRenderer?.contents?.getContinuation()
-              ?: content.musicPlaylistShelfRenderer?.continuations?.getContinuation()
-              ?: content.musicShelfRenderer?.contents?.getContinuation()
-              ?: content.musicShelfRenderer?.continuations?.getContinuation()
-          },
+        songShelf?.let { content ->
+          content.musicPlaylistShelfRenderer?.contents?.getContinuation()
+            ?: content.musicPlaylistShelfRenderer?.continuations?.getContinuation()
+            ?: content.musicShelfRenderer?.contents?.getContinuation()
+            ?: content.musicShelfRenderer?.continuations?.getContinuation()
+        },
       continuation =
         response.contents
           ?.twoColumnBrowseResultsRenderer
@@ -1422,21 +1414,19 @@ object YouTube {
         }
       }
 
-      val contents =
-        if (tabs != null && tabs.size >= tabIndex) {
-          tabs[tabIndex].tabRenderer.content?.sectionListRenderer?.contents?.firstOrNull()
-        } else {
-          println("[UPLOAD_DEBUG] No tabs or tabIndex out of range")
-          null
-        }
-
-      println("[UPLOAD_DEBUG] contents null? ${contents == null}")
-      println("[UPLOAD_DEBUG] gridRenderer null? ${contents?.gridRenderer == null}")
-      println("[UPLOAD_DEBUG] musicShelfRenderer null? ${contents?.musicShelfRenderer == null}")
+      val sectionContents =
+        tabs?.getOrNull(tabIndex)?.tabRenderer?.content?.sectionListRenderer?.contents.orEmpty()
+      val gridSection = sectionContents.firstNotNullOfOrNull { it.gridRenderer }
+      val shelfSection = sectionContents.firstNotNullOfOrNull { it.musicShelfRenderer }
+      val itemSectionItems =
+        sectionContents
+          .mapNotNull { it.itemSectionRenderer?.contents }
+          .flatten()
+          .mapNotNull { it.musicResponsiveListItemRenderer }
 
       when {
-        contents?.gridRenderer != null -> {
-          val gridItems = contents.gridRenderer.items
+        gridSection != null -> {
+          val gridItems = gridSection.items
           println("[UPLOAD_DEBUG] gridRenderer items count: ${gridItems.size}")
           val twoRowItems = gridItems.mapNotNull(GridRenderer.Item::musicTwoRowItemRenderer)
           println("[UPLOAD_DEBUG] musicTwoRowItemRenderer count: ${twoRowItems.size}")
@@ -1444,36 +1434,15 @@ object YouTube {
           println("[UPLOAD_DEBUG] Successfully parsed items: ${parsedItems.size}")
           LibraryPage(
             items = parsedItems,
-            continuation = contents.gridRenderer.continuations?.getContinuation(),
+            continuation = gridSection.continuations?.getContinuation(),
           )
         }
-        else -> { // contents?.musicShelfRenderer != null
-          val shelfContents = contents?.musicShelfRenderer?.contents
-          println("[UPLOAD_DEBUG] musicShelfRenderer contents count: ${shelfContents?.size ?: 0}")
-          if (shelfContents == null) {
-            println("[UPLOAD_DEBUG] ERROR: musicShelfRenderer contents is null!")
-            throw IllegalStateException("No content found for browseId=$browseId")
-          }
+        shelfSection != null -> {
+          val shelfContents = shelfSection.contents.orEmpty()
+          println("[UPLOAD_DEBUG] musicShelfRenderer contents count: ${shelfContents.size}")
           val listItemRenderers =
             shelfContents.mapNotNull(MusicShelfRenderer.Content::musicResponsiveListItemRenderer)
           println("[UPLOAD_DEBUG] musicResponsiveListItemRenderer count: ${listItemRenderers.size}")
-
-          listItemRenderers.forEachIndexed { index, renderer ->
-            println(
-              "[UPLOAD_DEBUG] Item $index: isSong=${renderer.isSong}, isArtist=${renderer.isArtist}, isAlbum=${renderer.isAlbum}, isPlaylist=${renderer.isPlaylist}",
-            )
-            println("[UPLOAD_DEBUG] Item $index: playlistItemData=${renderer.playlistItemData}")
-            println("[UPLOAD_DEBUG] Item $index: flexColumns count=${renderer.flexColumns.size}")
-            renderer.flexColumns.forEachIndexed { colIdx, col ->
-              println(
-                "[UPLOAD_DEBUG] Item $index flexColumn $colIdx: ${col.musicResponsiveListItemFlexColumnRenderer.text?.runs?.map { it.text }}",
-              )
-            }
-            println(
-              "[UPLOAD_DEBUG] Item $index: thumbnail=${renderer.thumbnail?.musicThumbnailRenderer?.thumbnail}",
-            )
-          }
-
           val parsedItems = listItemRenderers.mapNotNull { renderer ->
             val result = LibraryPage.fromMusicResponsiveListItemRenderer(renderer)
             if (result == null) {
@@ -1484,15 +1453,23 @@ object YouTube {
             result
           }
           println("[UPLOAD_DEBUG] Successfully parsed items: ${parsedItems.size}")
-          parsedItems.filterIsInstance<SongItem>().forEach { song ->
-            println(
-              "[UPLOAD_DEBUG] Parsed song: id=${song.id}, title=${song.title}, artists=${song.artists.map { it.name }}",
-            )
-          }
           LibraryPage(
             items = parsedItems,
-            continuation = contents.musicShelfRenderer.continuations?.getContinuation(),
+            continuation = shelfSection.continuations?.getContinuation(),
           )
+        }
+        itemSectionItems.isNotEmpty() -> {
+          LibraryPage(
+            items =
+              itemSectionItems.mapNotNull {
+                LibraryPage.fromMusicResponsiveListItemRenderer(it)
+              },
+            continuation = null,
+          )
+        }
+        else -> {
+          println("[UPLOAD_DEBUG] library() empty content for browseId=$browseId")
+          LibraryPage(items = emptyList(), continuation = null)
         }
       }
     }
@@ -2207,13 +2184,11 @@ object YouTube {
     innerTube
       .accountMenu(WEB_REMIX)
       .body<AccountMenuResponse>()
-      .actions[0]
-      .openPopupAction
-      .popup
-      .multiPageMenuRenderer
-      .header
-      ?.activeAccountHeaderRenderer
-      ?.toAccountInfo()!!
+      .actions
+      .firstNotNullOfOrNull {
+        it.openPopupAction?.popup?.multiPageMenuRenderer?.header?.activeAccountHeaderRenderer
+      }
+      ?.toAccountInfo() ?: throw IllegalStateException("Missing active account header")
   }
 
   suspend fun feedback(tokens: List<String>): Result<Boolean> = runCatching {

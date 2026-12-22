@@ -7,7 +7,7 @@ links below.
 - **Website:** https://nextleveln87-bot.github.io/Kairo-music/
 - **Downloads:** https://nextleveln87-bot.github.io/Kairo-music/download.html
 - **Source and issues:** https://github.com/nextleveln87-bot/Kairo-music
-- **Contact:** `[YOUR_EMAIL]` (replace this placeholder before public launch)
+- **Contact:** patilniraj878060@gmail.com
 
 The app is built with Kotlin, Jetpack Compose, and Media3. It includes local
 library playback, playlists, lyrics, background playback, Android Auto, and

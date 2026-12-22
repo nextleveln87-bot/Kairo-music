@@ -627,7 +627,8 @@ fun AiSettings(
                   title = { Text(stringResource(R.string.ai_api_key)) },
                   description = {
                     Text(
-                      if (openRouterApiKey.isNotEmpty()) "•".repeat(minOf(openRouterApiKey.length, 8))
+                      if (openRouterApiKey.isNotEmpty())
+                        "•".repeat(minOf(openRouterApiKey.length, 8))
                       else stringResource(R.string.not_set),
                     )
                   },

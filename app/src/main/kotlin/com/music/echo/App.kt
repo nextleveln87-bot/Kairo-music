@@ -18,7 +18,6 @@ import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.allowHardware
 import coil3.request.crossfade
-import echo.music.iad1tya.R
 import com.music.innertube.YouTube
 import com.music.innertube.models.IpVersion
 import com.music.innertube.models.YouTubeLocale
@@ -365,14 +364,14 @@ class App : Application(), SingletonImageLoader.Factory, Configuration.Provider 
     val cacheSize = cachedCoilCacheSize ?: 256
     return ImageLoader.Builder(this)
       .apply {
-        crossfade(true)
+        crossfade(false)
         allowHardware(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
         components {
           add(YouTubeThumbnailFallbackInterceptor())
           add(LocalAlbumArtFetcher.Factory())
         }
 
-        memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.2).build() }
+        memoryCache { MemoryCache.Builder().maxSizePercent(context, 0.15).build() }
         if (cacheSize == 0) {
           diskCachePolicy(CachePolicy.DISABLED)
         } else {

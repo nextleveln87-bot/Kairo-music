@@ -99,7 +99,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -136,11 +135,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -624,8 +623,10 @@ fun BottomSheetPlayer(
             // How the last transition went: green beat match, amber smooth, red fallback.
             val verdictColor =
               when (dbg.lastVerdictLevel) {
-                echo.music.iad1tya.playback.MusicService.AutomixDebugInfo.VERDICT_BEAT_MATCH -> Color(0xFF69F0AE)
-                echo.music.iad1tya.playback.MusicService.AutomixDebugInfo.VERDICT_FALLBACK -> Color(0xFFFF5252)
+                echo.music.iad1tya.playback.MusicService.AutomixDebugInfo.VERDICT_BEAT_MATCH ->
+                  Color(0xFF69F0AE)
+                echo.music.iad1tya.playback.MusicService.AutomixDebugInfo.VERDICT_FALLBACK ->
+                  Color(0xFFFF5252)
                 else -> Color(0xFFFFD740)
               }
             Text(
@@ -1159,7 +1160,9 @@ fun BottomSheetPlayer(
         duration =
           echo.music.iad1tya.playback.PlaybackCutoffGuard.computeDisplayDuration(
             // Only a metadata length that belongs to the song being played.
-            mediaMetadata?.takeIf { it.id == playerConnection.player.currentMediaItem?.mediaId }?.duration,
+            mediaMetadata
+              ?.takeIf { it.id == playerConnection.player.currentMediaItem?.mediaId }
+              ?.duration,
             playerConnection.displayDuration,
           )
       }
@@ -3103,8 +3106,7 @@ fun BottomSheetPlayer(
                 playerConnection.seekTo(
                   echo.music.iad1tya.playback.seekButtonTarget(
                     if (isCasting) castPosition
-                    else if (isLanRemote) lanRemotePosition
-                    else playerConnection.displayPosition,
+                    else if (isLanRemote) lanRemotePosition else playerConnection.displayPosition,
                     if (isCasting) castDuration
                     else if (isLanRemote) lanRemoteDuration else playerConnection.displayDuration,
                     offsetMs,
@@ -3123,8 +3125,7 @@ fun BottomSheetPlayer(
               onSeek = { offsetMs ->
                 val currentPosition =
                   if (isCasting) castPosition
-                  else if (isLanRemote) lanRemotePosition
-                  else playerConnection.displayPosition
+                  else if (isLanRemote) lanRemotePosition else playerConnection.displayPosition
                 val currentDuration =
                   if (isCasting) castDuration
                   else if (isLanRemote) lanRemoteDuration else playerConnection.displayDuration
@@ -4432,14 +4433,14 @@ private fun BestPartPill(
   LaunchedEffect(songId, durationMs, isLocal) {
     bestPartMs =
       runCatching {
-          BestParts.startMsFor(
-            context = context.applicationContext,
-            database = database,
-            songId = songId,
-            durationMs = durationMs,
-            isLocal = isLocal,
-          )
-        }
+        BestParts.startMsFor(
+          context = context.applicationContext,
+          database = database,
+          songId = songId,
+          durationMs = durationMs,
+          isLocal = isLocal,
+        )
+      }
         .getOrNull()
   }
 

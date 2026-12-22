@@ -315,7 +315,7 @@ private fun PlayerPreviewContent(
           onPartClick,
           name = targets.getValue(PlayerPreviewPart.BACKGROUND),
           target = targets.getValue(PlayerPreviewPart.BACKGROUND),
-        )
+        ),
   ) {
     if (bleed) {
       Box(
@@ -329,7 +329,7 @@ private fun PlayerPreviewContent(
               onPartClick,
               name = albumArtName,
               target = targets.getValue(PlayerPreviewPart.COVER),
-            )
+            ),
       ) {
         Image(
           painter = painterResource(R.drawable.preview_artwork),
@@ -342,9 +342,9 @@ private fun PlayerPreviewContent(
             Modifier.fillMaxSize()
               .background(
                 Brush.verticalGradient(
-                  colors = listOf(Color.Transparent, Color.Transparent, Color(0xFF16110F))
-                )
-              )
+                  colors = listOf(Color.Transparent, Color.Transparent, Color(0xFF16110F)),
+                ),
+              ),
         )
       }
     }
@@ -360,7 +360,7 @@ private fun PlayerPreviewContent(
         modifier =
           Modifier.clip(CircleShape)
             .border(1.dp, onBackground.copy(alpha = 0.25f), CircleShape)
-            .padding(4.dp)
+            .padding(4.dp),
       ) {
         PreviewModeSegment(
           selected = true,
@@ -537,7 +537,7 @@ private fun PlayerPreviewContent(
                 onPartClick,
                 name = targets.getValue(PlayerPreviewPart.SLIDER),
                 target = targets.getValue(PlayerPreviewPart.SLIDER),
-              )
+              ),
         )
       }
 

@@ -2,14 +2,14 @@ package echo.music.iad1tya.generate
 
 import echo.music.iad1tya.db.daos.SongPlayStatsDao
 import echo.music.iad1tya.db.entities.SongPlayStatsEntity
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import kotlin.coroutines.cancellation.CancellationException
 import org.junit.Assert.assertEquals
-import org.junit.Assert.fail
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 
@@ -55,7 +55,7 @@ class FakeSongPlayStatsDao : SongPlayStatsDao {
       .sortedWith(
         compareByDescending<SongPlayStatsEntity> { it.playCount }
           .thenByDescending { it.totalPlayTimeMs }
-          .thenBy { it.trackKey }
+          .thenBy { it.trackKey },
       )
       .drop(offset)
       .take(limit)

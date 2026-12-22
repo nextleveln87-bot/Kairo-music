@@ -28,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -282,8 +281,7 @@ fun AudioLabScreen(
                               MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.SemiBold,
                               ),
-                            color =
-                              if (selected) colors.onPrimaryContainer else colors.onSurface,
+                            color = if (selected) colors.onPrimaryContainer else colors.onSurface,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),

@@ -20,7 +20,8 @@ plugins {
 // vivo OriginOS Atomic Island only shows apps whose package name is on a list hardcoded in
 // com.vivo.musicwidgetmix. Build with -PvivoIslandPackage=<listed package> (for example
 // com.spotify.music, tested on OriginOS 7 / India) to install Echo under that package.
-val vivoIslandPackage = project.findProperty("vivoIslandPackage")?.toString()?.takeIf { it.isNotBlank() }
+val vivoIslandPackage =
+  project.findProperty("vivoIslandPackage")?.toString()?.takeIf { it.isNotBlank() }
 
 // Apply Firebase only when google-services.json contains both rebranded app IDs.
 val googleServicesJson = file("google-services.json").takeIf { it.exists() }?.readText().orEmpty()
@@ -45,8 +46,8 @@ android {
     applicationId = "com.kairomusic.app"
     minSdk = 26
     targetSdk = 36
-    versionCode = 2
-    versionName = "1.0.1"
+    versionCode = 3
+    versionName = "1.0.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables.useSupportLibrary = true

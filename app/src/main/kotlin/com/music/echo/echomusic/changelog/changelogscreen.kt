@@ -131,7 +131,9 @@ fun ChangelogScreen(
           }
         } else {
           val changelogUrl =
-            URL("https://github.com/nextleveln87-bot/Kairo-music/releases/download/$tag/changelog.json")
+            URL(
+              "https://github.com/nextleveln87-bot/Kairo-music/releases/download/$tag/changelog.json",
+            )
           val connection = changelogUrl.openConnection() as HttpURLConnection
           connection.setRequestProperty("User-Agent", "echomusic-Changelog-App")
           connection.setRequestProperty("Accept", "application/json")

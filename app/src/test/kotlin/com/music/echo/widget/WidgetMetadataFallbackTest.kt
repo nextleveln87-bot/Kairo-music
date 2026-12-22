@@ -80,7 +80,8 @@ class WidgetMetadataFallbackTest {
     assertTrue(
       shouldSkipAdaptiveWidgetUpdate(
         previous = baseline,
-        current = baseline.copy(queueItems = listOf(WidgetQueueItem(1, "Track B", "Artist B", false))),
+        current =
+          baseline.copy(queueItems = listOf(WidgetQueueItem(1, "Track B", "Artist B", false))),
         skipIfUnchanged = true,
       ),
     )

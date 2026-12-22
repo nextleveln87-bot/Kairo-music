@@ -11,12 +11,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-@Immutable
-data class PickedLyrics(val fileName: String, val text: String, val lineCount: Int)
+@Immutable data class PickedLyrics(val fileName: String, val text: String, val lineCount: Int)
 
 /**
- * Reads local lyrics or subtitle files (.lrc, .srt, .vtt, .ttml, .txt) and normalizes them into
- * LRC / plain text ready for Echo's LyricsEntity.
+ * Reads local lyrics or subtitle files (.lrc, .srt, .vtt, .ttml, .txt) and normalizes them into LRC
+ * / plain text ready for Echo's LyricsEntity.
  */
 object LyricsFileReader {
   private const val MAX_BYTES = 1_000_000
@@ -28,8 +27,7 @@ object LyricsFileReader {
   private val TAG = Regex("<[^>]+>")
   private val LINE_BREAK_TAG = Regex("<br\\b[^>]*>", RegexOption.IGNORE_CASE)
   private val WHITESPACE = Regex("\\s+")
-  private val SUBTITLE_TIME =
-    Regex("(?:(\\d+):)?(\\d{1,2}):(\\d{2})[,.](\\d{1,3})\\s*-->")
+  private val SUBTITLE_TIME = Regex("(?:(\\d+):)?(\\d{1,2}):(\\d{2})[,.](\\d{1,3})\\s*-->")
 
   suspend fun read(context: Context, uri: Uri): PickedLyrics? =
     withContext(Dispatchers.IO) {
@@ -65,7 +63,12 @@ object LyricsFileReader {
       return String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE)
     }
     val utf8 =
-      if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()) {
+      if (
+        bytes.size >= 3 &&
+          bytes[0] == 0xEF.toByte() &&
+          bytes[1] == 0xBB.toByte() &&
+          bytes[2] == 0xBF.toByte()
+      ) {
         String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
       } else {
         String(bytes, Charset.forName("UTF-8"))
@@ -123,12 +126,7 @@ object LyricsFileReader {
       val secs = match.groupValues[3].toLongOrNull() ?: 0L
       val millis = match.groupValues[4].padEnd(3, '0').take(3).toLongOrNull() ?: 0L
       val totalMs = ((hours * 3600) + (mins * 60) + secs) * 1000L + millis
-      val body =
-        lines
-          .drop(timeLineIdx + 1)
-          .joinToString(" ")
-          .replace(TAG, "")
-          .trim()
+      val body = lines.drop(timeLineIdx + 1).joinToString(" ").replace(TAG, "").trim()
       if (body.isNotEmpty()) {
         out += "${formatLrcTimestamp(totalMs)}$body"
       }

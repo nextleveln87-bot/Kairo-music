@@ -26,7 +26,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -71,7 +70,6 @@ import echo.music.iad1tya.constants.LiquidGlassTextColorKey
 import echo.music.iad1tya.constants.LiquidGlassVibrancyKey
 import echo.music.iad1tya.constants.UseFloatingNavBarKey
 import echo.music.iad1tya.ui.component.ColorPickerDialog
-import echo.music.iad1tya.ui.component.DefaultDialog
 import echo.music.iad1tya.ui.component.GlassEffectConfig
 import echo.music.iad1tya.ui.component.GlassLivePreviewCard
 import echo.music.iad1tya.ui.component.GlassPreviewCaptionHeight
@@ -163,7 +161,8 @@ fun GlassEffectSettings(
       lensAmount = lensAmountDraft ?: lensAmount,
       chromaticAberration = chromaticAberration,
       depthEffect = depthEffect,
-      surfaceTintColor = if (surfaceTintColorInt == 0) Color.Unspecified else Color(surfaceTintColorInt),
+      surfaceTintColor =
+        if (surfaceTintColorInt == 0) Color.Unspecified else Color(surfaceTintColorInt),
       surfaceOpacity = surfaceOpacityDraft ?: surfaceOpacity,
       textColor = if (textColorInt == 0) Color.Unspecified else Color(textColorInt),
       playerEnabled = playerEnabled,
@@ -192,8 +191,7 @@ fun GlassEffectSettings(
 
   BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     val density = LocalDensity.current
-    val topInset =
-      with(density) { LocalPlayerAwareWindowInsets.current.getTop(density).toDp() }
+    val topInset = with(density) { LocalPlayerAwareWindowInsets.current.getTop(density).toDp() }
     val previewBlockHeight =
       GlassPreviewStageHeight + GlassPreviewCaptionHeight + 6.dp + 16.dp + 8.dp
     // Pinned only while the list below keeps a usable amount of room; in short windows
@@ -578,7 +576,6 @@ fun GlassEffectSettings(
     },
   )
 }
-
 
 @Composable
 private fun GlassSwitch(

@@ -517,32 +517,43 @@ object Spotify {
       put("includeFoldersWhenFlattening", false)
     }
 
-    val response =
-      graphqlPost(
-        operationName = "libraryV3",
-        variables = vars,
+    try {
+      val response =
+        graphqlPost(
+          operationName = "libraryV3",
+          variables = vars,
+        )
+
+      val libraryData =
+        response.obj("data")?.obj("me")?.obj("libraryV3")
+          ?: throw SpotifyException(500, "Invalid libraryV3 response")
+
+      val totalCount = libraryData.int("totalCount") ?: 0
+      val pagingInfo = libraryData.obj("pagingInfo")
+
+      val playlists =
+        libraryData.arr("items")?.mapNotNull { itemElem ->
+          val wrapper = itemElem.jsonObject.obj("item") ?: return@mapNotNull null
+          if (wrapper.str("__typename") != "PlaylistResponseWrapper") return@mapNotNull null
+          parsePlaylistWrapper(wrapper)
+        } ?: emptyList()
+
+      SpotifyPaging(
+        items = playlists,
+        total = totalCount,
+        limit = pagingInfo?.int("limit") ?: limit,
+        offset = pagingInfo?.int("offset") ?: offset,
       )
-
-    val libraryData =
-      response.obj("data")?.obj("me")?.obj("libraryV3")
-        ?: throw SpotifyException(500, "Invalid libraryV3 response")
-
-    val totalCount = libraryData.int("totalCount") ?: 0
-    val pagingInfo = libraryData.obj("pagingInfo")
-
-    val playlists =
-      libraryData.arr("items")?.mapNotNull { itemElem ->
-        val wrapper = itemElem.jsonObject.obj("item") ?: return@mapNotNull null
-        if (wrapper.str("__typename") != "PlaylistResponseWrapper") return@mapNotNull null
-        parsePlaylistWrapper(wrapper)
-      } ?: emptyList()
-
-    SpotifyPaging(
-      items = playlists,
-      total = totalCount,
-      limit = pagingInfo?.int("limit") ?: limit,
-      offset = pagingInfo?.int("offset") ?: offset,
-    )
+    } catch (e: Exception) {
+      if (e is kotlinx.coroutines.CancellationException) throw e
+      val statusCode = (e as? SpotifyException)?.statusCode
+      if (statusCode == 401 || statusCode == 429) throw e
+      log("W", "GQL myPlaylists() failed, falling back to REST: ${e.message}")
+      authenticatedGet("me/playlists") {
+        parameter("limit", limit)
+        parameter("offset", offset)
+      }
+    }
   }
 
   // ── Library hierarchy (GQL: libraryV3, folders preserved) ───────────
@@ -767,45 +778,53 @@ object Spotify {
   // ── Playlist detail (GQL: fetchPlaylist) ────────────────────────────
 
   suspend fun playlist(playlistId: String): Result<SpotifyPlaylist> = runCatching {
-    val vars = buildJsonObject {
-      put("uri", "spotify:playlist:$playlistId")
-      put("offset", 0)
-      put("limit", 25)
-      put("enableWatchFeedEntrypoint", true)
-    }
+    try {
+      val vars = buildJsonObject {
+        put("uri", "spotify:playlist:$playlistId")
+        put("offset", 0)
+        put("limit", 25)
+        put("enableWatchFeedEntrypoint", true)
+      }
 
-    val response =
-      graphqlPost(
-        operationName = "fetchPlaylist",
-        variables = vars,
+      val response =
+        graphqlPost(
+          operationName = "fetchPlaylist",
+          variables = vars,
+        )
+
+      val playlist =
+        response.obj("data")?.obj("playlistV2")
+          ?: throw SpotifyException(500, "Invalid fetchPlaylist response")
+
+      val ownerData = playlist.obj("ownerV2")?.obj("data")
+      val ownerUri = ownerData?.str("uri") ?: ""
+
+      val images =
+        playlist.obj("images")?.arr("items")?.firstOrNull()?.let {
+          parseGqlImages(it.jsonObject.arr("sources"))
+        } ?: emptyList()
+
+      SpotifyPlaylist(
+        id = playlistId,
+        name = playlist.str("name") ?: "",
+        description = playlist.str("description"),
+        images = images,
+        owner =
+          SpotifyPlaylistOwner(
+            id = ownerUri.substringAfterLast(":"),
+            displayName = ownerData?.str("name"),
+            uri = ownerUri.ifEmpty { null },
+          ),
+        tracks = SpotifyPlaylistTracksRef(total = parsePlaylistTrackCount(playlist)),
+        collaborative = (playlist.obj("members")?.arr("items")?.size ?: 0) > 1,
       )
-
-    val playlist =
-      response.obj("data")?.obj("playlistV2")
-        ?: throw SpotifyException(500, "Invalid fetchPlaylist response")
-
-    val ownerData = playlist.obj("ownerV2")?.obj("data")
-    val ownerUri = ownerData?.str("uri") ?: ""
-
-    val images =
-      playlist.obj("images")?.arr("items")?.firstOrNull()?.let {
-        parseGqlImages(it.jsonObject.arr("sources"))
-      } ?: emptyList()
-
-    SpotifyPlaylist(
-      id = playlistId,
-      name = playlist.str("name") ?: "",
-      description = playlist.str("description"),
-      images = images,
-      owner =
-        SpotifyPlaylistOwner(
-          id = ownerUri.substringAfterLast(":"),
-          displayName = ownerData?.str("name"),
-          uri = ownerUri.ifEmpty { null },
-        ),
-      tracks = SpotifyPlaylistTracksRef(total = parsePlaylistTrackCount(playlist)),
-      collaborative = (playlist.obj("members")?.arr("items")?.size ?: 0) > 1,
-    )
+    } catch (e: Exception) {
+      if (e is kotlinx.coroutines.CancellationException) throw e
+      val statusCode = (e as? SpotifyException)?.statusCode
+      if (statusCode == 401 || statusCode == 429) throw e
+      log("W", "GQL playlist() failed, falling back to REST: ${e.message}")
+      authenticatedGet("playlists/$playlistId")
+    }
   }
 
   suspend fun playlistTracks(
@@ -813,41 +832,52 @@ object Spotify {
     limit: Int = 100,
     offset: Int = 0,
   ): Result<SpotifyPaging<SpotifyPlaylistTrack>> = runCatching {
-    val vars = buildJsonObject {
-      put("uri", "spotify:playlist:$playlistId")
-      put("offset", offset)
-      put("limit", limit)
-      put("enableWatchFeedEntrypoint", false)
-    }
+    try {
+      val vars = buildJsonObject {
+        put("uri", "spotify:playlist:$playlistId")
+        put("offset", offset)
+        put("limit", limit)
+        put("enableWatchFeedEntrypoint", false)
+      }
 
-    val response =
-      graphqlPost(
-        operationName = "fetchPlaylist",
-        variables = vars,
-      )
-
-    val content =
-      response.obj("data")?.obj("playlistV2")?.obj("content")
-        ?: throw SpotifyException(500, "No content in fetchPlaylist response")
-
-    val tracks =
-      content.arr("items")?.mapNotNull { elem ->
-        val itemWrapper = elem.jsonObject.obj("itemV2") ?: return@mapNotNull null
-        val itemData = itemWrapper.obj("data") ?: return@mapNotNull null
-        val wrapperUri = itemWrapper.str("_uri") ?: itemWrapper.str("uri")
-        val uid = elem.jsonObject.str("uid") ?: itemWrapper.str("uid")
-        SpotifyPlaylistTrack(
-          track = parseGqlTrack(itemData, uriOverride = wrapperUri),
-          uid = uid,
+      val response =
+        graphqlPost(
+          operationName = "fetchPlaylist",
+          variables = vars,
         )
-      } ?: emptyList()
 
-    SpotifyPaging(
-      items = tracks,
-      total = content.int("totalCount") ?: 0,
-      limit = limit,
-      offset = offset,
-    )
+      val content =
+        response.obj("data")?.obj("playlistV2")?.obj("content")
+          ?: throw SpotifyException(500, "No content in fetchPlaylist response")
+
+      val tracks =
+        content.arr("items")?.mapNotNull { elem ->
+          val itemWrapper = elem.jsonObject.obj("itemV2") ?: return@mapNotNull null
+          val itemData = itemWrapper.obj("data") ?: return@mapNotNull null
+          val wrapperUri = itemWrapper.str("_uri") ?: itemWrapper.str("uri")
+          val uid = elem.jsonObject.str("uid") ?: itemWrapper.str("uid")
+          SpotifyPlaylistTrack(
+            track = parseGqlTrack(itemData, uriOverride = wrapperUri),
+            uid = uid,
+          )
+        } ?: emptyList()
+
+      SpotifyPaging(
+        items = tracks,
+        total = content.int("totalCount") ?: 0,
+        limit = limit,
+        offset = offset,
+      )
+    } catch (e: Exception) {
+      if (e is kotlinx.coroutines.CancellationException) throw e
+      val statusCode = (e as? SpotifyException)?.statusCode
+      if (statusCode == 401 || statusCode == 429) throw e
+      log("W", "GQL playlistTracks() failed, falling back to REST: ${e.message}")
+      authenticatedGet("playlists/$playlistId/tracks") {
+        parameter("limit", limit)
+        parameter("offset", offset)
+      }
+    }
   }
 
   // ── Playlist Mutations (GQL) ──────────────────────────────────────
@@ -962,35 +992,46 @@ object Spotify {
     limit: Int = 50,
     offset: Int = 0,
   ): Result<SpotifyPaging<SpotifySavedTrack>> = runCatching {
-    val vars = buildJsonObject {
-      put("offset", offset)
-      put("limit", limit)
-    }
+    try {
+      val vars = buildJsonObject {
+        put("offset", offset)
+        put("limit", limit)
+      }
 
-    val response =
-      graphqlPost(
-        operationName = "fetchLibraryTracks",
-        variables = vars,
+      val response =
+        graphqlPost(
+          operationName = "fetchLibraryTracks",
+          variables = vars,
+        )
+
+      val tracksData =
+        response.obj("data")?.obj("me")?.obj("library")?.obj("tracks")
+          ?: throw SpotifyException(500, "Invalid fetchLibraryTracks response")
+
+      val savedTracks =
+        tracksData.arr("items")?.mapNotNull { elem ->
+          val trackWrapper = elem.jsonObject.obj("track") ?: return@mapNotNull null
+          val trackData = trackWrapper.obj("data") ?: return@mapNotNull null
+          val wrapperUri = trackWrapper.str("_uri") ?: trackWrapper.str("uri")
+          SpotifySavedTrack(track = parseGqlTrack(trackData, uriOverride = wrapperUri))
+        } ?: emptyList()
+
+      SpotifyPaging(
+        items = savedTracks,
+        total = tracksData.int("totalCount") ?: 0,
+        limit = limit,
+        offset = offset,
       )
-
-    val tracksData =
-      response.obj("data")?.obj("me")?.obj("library")?.obj("tracks")
-        ?: throw SpotifyException(500, "Invalid fetchLibraryTracks response")
-
-    val savedTracks =
-      tracksData.arr("items")?.mapNotNull { elem ->
-        val trackWrapper = elem.jsonObject.obj("track") ?: return@mapNotNull null
-        val trackData = trackWrapper.obj("data") ?: return@mapNotNull null
-        val wrapperUri = trackWrapper.str("_uri") ?: trackWrapper.str("uri")
-        SpotifySavedTrack(track = parseGqlTrack(trackData, uriOverride = wrapperUri))
-      } ?: emptyList()
-
-    SpotifyPaging(
-      items = savedTracks,
-      total = tracksData.int("totalCount") ?: 0,
-      limit = limit,
-      offset = offset,
-    )
+    } catch (e: Exception) {
+      if (e is kotlinx.coroutines.CancellationException) throw e
+      val statusCode = (e as? SpotifyException)?.statusCode
+      if (statusCode == 401 || statusCode == 429) throw e
+      log("W", "GQL likedSongs() failed, falling back to REST: ${e.message}")
+      authenticatedGet("me/tracks") {
+        parameter("limit", limit)
+        parameter("offset", offset)
+      }
+    }
   }
 
   // ── Library Mutations (GQL: addToLibrary / removeFromLibrary) ──────

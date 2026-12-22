@@ -1320,10 +1320,12 @@ fun LocalPlaylistHeader(
             title = playlist.playlist.name,
             sourceKey = "local-playlist:${playlist.playlist.id}",
             items =
-              songs.map { it.song.toMediaItem() }.let { all ->
-                val at = if (all.isEmpty()) 0 else kotlin.random.Random.nextInt(all.size)
-                all.drop(at) + all.take(at)
-              },
+              songs
+                .map { it.song.toMediaItem() }
+                .let { all ->
+                  val at = if (all.isEmpty()) 0 else kotlin.random.Random.nextInt(all.size)
+                  all.drop(at) + all.take(at)
+                },
           ),
         )
       }

@@ -485,6 +485,12 @@ constructor(
     return null
   }
 
+  suspend fun <T> withAuthenticatedRetry(block: suspend () -> T): T =
+    withContext(Dispatchers.IO) {
+      ensureAuthenticated()
+      spotifyCallWithTokenRetry(block)
+    }
+
   private suspend fun <T> spotifyCallWithTokenRetry(block: suspend () -> T): T = runCatching {
     block()
   }

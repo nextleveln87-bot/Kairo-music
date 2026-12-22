@@ -9,8 +9,10 @@ import java.util.concurrent.CopyOnWriteArrayList
  * plays the outgoing one under the mixer until the transition is over.
  */
 object MixDisplay {
-  @Volatile var item: MediaItem? = null
+  @Volatile
+  var item: MediaItem? = null
     private set
+
   @Volatile private var position: (() -> Long?)? = null
   private val listeners = CopyOnWriteArrayList<() -> Unit>()
 

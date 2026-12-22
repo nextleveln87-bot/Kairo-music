@@ -241,22 +241,21 @@ fun LyricsImageCard(
           )
         }
         LyricsBackgroundStyle.GRADIENT -> {
-          val customGradient =
-            backgroundColor?.let { c ->
-              Brush.linearGradient(
-                colors =
-                  listOf(
-                    c,
-                    Color(
-                      red = (c.red * 0.45f).coerceIn(0f, 1f),
-                      green = (c.green * 0.45f).coerceIn(0f, 1f),
-                      blue = (c.blue * 0.45f).coerceIn(0f, 1f),
-                      alpha = c.alpha,
-                    ),
+          val customGradient = backgroundColor?.let { c ->
+            Brush.linearGradient(
+              colors =
+                listOf(
+                  c,
+                  Color(
+                    red = (c.red * 0.45f).coerceIn(0f, 1f),
+                    green = (c.green * 0.45f).coerceIn(0f, 1f),
+                    blue = (c.blue * 0.45f).coerceIn(0f, 1f),
+                    alpha = c.alpha,
                   ),
-                tileMode = TileMode.Clamp,
-              )
-            }
+                ),
+              tileMode = TileMode.Clamp,
+            )
+          }
           Box(
             modifier =
               Modifier.fillMaxSize()

@@ -174,7 +174,7 @@ class ChunkedDataSource(
     // instead of stalling at the same place again.
     baseSpec?.let { InnerTubeXResolver.onRefused(it.uri.toString()) }
     throw StreamTruncatedException(
-      "Stream ended early: $bytesRemaining bytes missing after $MAX_EMPTY_RANGES empty ranges"
+      "Stream ended early: $bytesRemaining bytes missing after $MAX_EMPTY_RANGES empty ranges",
     )
   }
 

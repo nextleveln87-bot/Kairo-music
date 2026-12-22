@@ -26,11 +26,11 @@ The static website is in `/docs`. Configure repository **Settings → Pages** to
 
 `https://nextleveln87-bot.github.io/Kairo-music/`
 
-The download page reads `docs/version.json`, which must use the exact app `versionCode` and `versionName`. The current release asset names are `Kairo-Music-v<version>-arm64.apk` and `Kairo-Music-v<version>-universal.apk`. The privacy and contact pages contain `[YOUR_EMAIL]`; replace it with a monitored address before launch.
+The download page reads `docs/version.json`, which must use the exact app `versionCode` and `versionName`. The current release asset names are `Kairo-Music-v<version>-arm64.apk` and `Kairo-Music-v<version>-universal.apk`. The privacy and contact pages are configured with `patilniraj878060@gmail.com`.
 
 ## Advertising
 
-Ad containers are labeled in `docs/index.html` and `docs/download.html` with `AD_SLOT_TOP`, `AD_SLOT_MID`, and `AD_SLOT_BOTTOM` comments and visible “Advertisement” labels. Add provider scripts only after approval, include required consent and disclosures, and update `docs/privacy-policy.html` and `docs/ads.txt` with accurate provider details.
+Empty ad placeholder boxes have been removed from `docs/index.html` and `docs/download.html` for launch. If you add advertising later, add provider scripts only after approval, include required consent and disclosures, and update `docs/privacy-policy.html` and `docs/ads.txt` with accurate provider details.
 
 ## Source and attribution
 

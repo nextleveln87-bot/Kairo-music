@@ -561,7 +561,8 @@ class LanSyncManager private constructor(private val appContext: Context) {
    * (100.64.0.0/10). Announcing that made desktop pairing time out, so take the address of the
    * Wi-Fi/Ethernet network first and never fall back to cellular, CLAT or VPN interfaces.
    */
-  private fun localIPv4Address(): String? = lanAddressFromConnectivity() ?: lanAddressFromInterfaces()
+  private fun localIPv4Address(): String? =
+    lanAddressFromConnectivity() ?: lanAddressFromInterfaces()
 
   @Suppress("DEPRECATION")
   private fun lanAddressFromConnectivity(): String? =
@@ -578,7 +579,8 @@ class LanSyncManager private constructor(private val appContext: Context) {
             (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
               caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET))
         if (!isLan) return@firstNotNullOfOrNull null
-        cm.getLinkProperties(network)
+        cm
+          .getLinkProperties(network)
           ?.linkAddresses
           ?.map { it.address }
           ?.firstOrNull { it is java.net.Inet4Address && isLanIPv4(it) }
@@ -601,7 +603,10 @@ class LanSyncManager private constructor(private val appContext: Context) {
               iface.isPointToPoint ||
               NON_LAN_INTERFACE_PREFIXES.any { name.startsWith(it) }
           if (skip) emptyList()
-          else iface.inetAddresses?.toList().orEmpty().filter { it is java.net.Inet4Address && isLanIPv4(it) }
+          else
+            iface.inetAddresses?.toList().orEmpty().filter {
+              it is java.net.Inet4Address && isLanIPv4(it)
+            }
         }
       (candidates.firstOrNull { it.isSiteLocalAddress } ?: candidates.firstOrNull())?.hostAddress
     } catch (_: Exception) {
