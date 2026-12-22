@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: Existing version tag to publish (for example v1.0.2)
+        description: Existing version tag to publish (for example v1.0.3)
         required: true
         type: string
 
@@ -87,7 +87,7 @@ jobs:
             local suffix="$2"
             "$build_tools/apksigner" verify --verbose "$apk"
             "$build_tools/aapt2" dump badging "$apk" |
-              grep -F "package: name='com.kairomusic.app' versionCode='3' versionName='1.0.2'"
+              grep -F "package: name='com.kairomusic.app' versionCode='4' versionName='1.0.3'"
 
             local manifest="release-artifacts/manifest-$suffix.xml"
             "$apk_analyzer" manifest print "$apk" > "$manifest"

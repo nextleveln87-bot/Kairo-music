@@ -1,11 +1,11 @@
 {
-  "versionCode": 3,
-  "versionName": "1.0.2",
-  "latestVersionCode": 3,
-  "latestVersionName": "1.0.2",
+  "versionCode": 4,
+  "versionName": "1.0.3",
+  "latestVersionCode": 4,
+  "latestVersionName": "1.0.3",
   "downloadPageUrl": "https://nextleveln87-bot.github.io/Kairo-music/download.html",
-  "arm64ApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.2-arm64.apk",
-  "universalApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.2-universal.apk",
+  "arm64ApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.3-arm64.apk",
+  "universalApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.3-universal.apk",
   "changelog": [
     "Improved Google, YouTube Music, and Spotify login persistence and full playlist/liked library syncing.",
     "Enhanced UI scrolling smoothness, memory efficiency, and broad Android device compatibility.",
