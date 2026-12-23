@@ -319,8 +319,8 @@ fun GlassEffectSettings(
                 description = {
                   GlassSliderControl(
                     description = stringResource(R.string.liquid_glass_blur_radius_desc),
-                    value = blurRadius,
-                    valueRange = 0f..100f,
+                    value = blurRadius.coerceIn(0f, echo.music.iad1tya.ui.component.MAX_GLASS_BLUR_DP),
+                    valueRange = 0f..echo.music.iad1tya.ui.component.MAX_GLASS_BLUR_DP,
                     format = { "%.0f".format(it) },
                     onDraft = { blurRadiusDraft = it },
                     onCommit = onBlurRadiusChange,
@@ -630,13 +630,6 @@ private fun GlassSliderControl(
         text = format(dragValue),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
-        textAlign = TextAlign.End,
-        modifier = Modifier.width(48.dp),
-      )
-    }
-  }
-}
-e.primary,
         textAlign = TextAlign.End,
         modifier = Modifier.width(48.dp),
       )
