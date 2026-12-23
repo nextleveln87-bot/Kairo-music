@@ -11,11 +11,6 @@ const AD_CONFIG = {
   // Flip to true after pasting at least one Adsterra zone key / script URL below.
   enabled: true,
 
-  // "regional": requires explicit opt-in before loading ads in EEA/UK/CH and respects GPC;
-  //             outside those regions loads configured slots with an instant Disable notice.
-  // "opt-in":   requires explicit click ("Allow web ads") everywhere before loading any ad script.
-  consentMode: "regional",
-
   // Slot 1 on Desktop (>= 768px): Adsterra 728x90 Leaderboard banner
   leaderboard728x90: {
     key: "8238fa2cfda7fa2389666ded03f12e43",
@@ -41,7 +36,6 @@ const AD_CONFIG = {
   },
 };
 
-const CONSENT_STORAGE_KEY = "kairo_web_ad_consent";
 const MAX_SLOTS_PER_PAGE = 3;
 
 let adLoadQueue = Promise.resolve();
@@ -147,43 +141,6 @@ function hasAnyConfiguredAd() {
   );
 }
 
-function readConsent() {
-  try {
-    const val = window.localStorage.getItem(CONSENT_STORAGE_KEY);
-    return val === "granted" || val === "declined" ? val : "";
-  } catch {
-    return "";
-  }
-}
-
-function writeConsent(value) {
-  try {
-    window.localStorage.setItem(CONSENT_STORAGE_KEY, value);
-  } catch {
-    // Ignore storage errors in strict/private browsing contexts.
-  }
-}
-
-function isOptInRequiredRegion() {
-  if (AD_CONFIG.consentMode === "opt-in") return true;
-  if (navigator.globalPrivacyControl === true) return true;
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-    if (!tz || tz === "UTC" || tz === "Etc/UTC") return true;
-    return (
-      tz.startsWith("Europe/") ||
-      tz === "Atlantic/Reykjavik" ||
-      tz === "Atlantic/Canary" ||
-      tz === "Atlantic/Faroe" ||
-      tz === "Atlantic/Madeira" ||
-      tz === "Atlantic/Azores" ||
-      tz === "Arctic/Longyearbyen"
-    );
-  } catch {
-    return true;
-  }
-}
-
 function teardownAds() {
   adGeneration += 1;
   if (adObserver) {
@@ -222,7 +179,7 @@ function mountSlot(slotEl, unit, generation) {
   }
 
   adLoadQueue = adLoadQueue.then(() => new Promise((resolve) => {
-    if (generation !== adGeneration || readConsent() === "declined") {
+    if (generation !== adGeneration) {
       resolve();
       return;
     }
@@ -305,88 +262,13 @@ function activateAds() {
   }
 }
 
-function removeConsentBar() {
-  const existing = document.querySelector("[data-consent-bar]");
-  if (existing) existing.remove();
-}
-
-function showConsentBar(strictOptIn) {
-  removeConsentBar();
-  const bar = document.createElement("aside");
-  bar.className = "consent-bar";
-  bar.setAttribute("data-consent-bar", "");
-  bar.setAttribute("aria-label", "Web advertising preferences");
-
-  const text = document.createElement("p");
-  text.append("This site uses Adsterra web ads (cookies/storage) to support Kairo Music. The Android app is 100% ad-free. ");
-  const policyLink = document.createElement("a");
-  policyLink.href = "privacy-policy.html";
-  policyLink.textContent = "Privacy policy";
-  text.appendChild(policyLink);
-
-  const actions = document.createElement("div");
-  actions.className = "consent-actions";
-
-  const acceptBtn = document.createElement("button");
-  acceptBtn.type = "button";
-  acceptBtn.className = "button primary small";
-  acceptBtn.textContent = strictOptIn ? "Allow web ads" : "Keep ads";
-  acceptBtn.addEventListener("click", () => {
-    writeConsent("granted");
-    removeConsentBar();
-    activateAds();
-  });
-
-  const declineBtn = document.createElement("button");
-  declineBtn.type = "button";
-  declineBtn.className = "button small";
-  declineBtn.textContent = strictOptIn ? "No ads" : "Disable ads";
-  declineBtn.addEventListener("click", () => {
-    writeConsent("declined");
-    removeConsentBar();
-    teardownAds();
-  });
-
-  actions.append(acceptBtn, declineBtn);
-  bar.append(text, actions);
-  document.body.appendChild(bar);
-}
-
 function initWebAds() {
   if (!AD_CONFIG.enabled || !hasAnyConfiguredAd()) {
     teardownAds();
     return;
   }
 
-  document.querySelectorAll("[data-ad-preferences]").forEach((btn) => {
-    btn.hidden = false;
-    btn.addEventListener("click", () => {
-      showConsentBar(isOptInRequiredRegion());
-    });
-  });
-
-  const storedConsent = readConsent();
-  const strictOptIn = isOptInRequiredRegion();
-
-  if (storedConsent === "declined") {
-    teardownAds();
-    return;
-  }
-
-  if (storedConsent === "granted") {
-    activateAds();
-    return;
-  }
-
-  // First visit: block ads until explicit consent in opt-in regions or when GPC is set.
-  if (strictOptIn) {
-    teardownAds();
-    showConsentBar(true);
-    return;
-  }
-
   activateAds();
-  showConsentBar(false);
 }
 
 loadReleaseInfo();
