@@ -1,2 +1,16 @@
-# Add the advertising provider's verified seller declarations before enabling ads.
-# Example format: google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+# Authorized Digital Sellers (ads.txt) for Kairo Music web pages
+#
+# Adsterra (free github.io web banner & native units):
+# Once your Adsterra publisher account is approved, paste the exact seller
+# verification line(s) provided by Adsterra below (if required for your units):
+# Example format:
+# adsterratech.com, <your-publisher-id>, DIRECT
+#
+# GitHub Pages subpath note:
+# Standard IAB ads.txt crawlers check /ads.txt on the root host
+# (https://nextleveln87-bot.github.io/ads.txt). Adsterra supports github.io
+# project pages on free plans; keep this file updated here and mirror the same
+# lines to your root GitHub Pages repository if your dashboard requests root ads.txt.
+#
+# Google AdSense (only if you migrate to a custom root domain later):
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
