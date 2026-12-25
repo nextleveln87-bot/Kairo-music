@@ -120,6 +120,7 @@ import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.ListItemHeight
 import echo.music.iad1tya.constants.PlayerBackgroundStyle
+import echo.music.iad1tya.constants.QueueArcViewKey
 import echo.music.iad1tya.constants.QueueEditLockKey
 import echo.music.iad1tya.constants.ShowCommentButtonKey
 import echo.music.iad1tya.constants.UseNewPlayerDesignKey
@@ -290,6 +291,7 @@ fun Queue(
   }
 
   var locked by rememberPreference(QueueEditLockKey, defaultValue = false)
+  var useArcQueue by rememberPreference(QueueArcViewKey, defaultValue = true)
 
   val (useNewPlayerDesign, onUseNewPlayerDesignChange) =
     rememberPreference(UseNewPlayerDesignKey, defaultValue = true)
@@ -1121,7 +1123,7 @@ fun Queue(
 
           Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             Column(
               horizontalAlignment = Alignment.End,
@@ -1148,6 +1150,33 @@ fun Queue(
                   if (isNothing) nothingTokens.textSecondary
                   else MaterialTheme.colorScheme.onSurfaceVariant,
               )
+            }
+
+            if (!inSelectMode) {
+              val viewToggleDescription =
+                if (useArcQueue) stringResource(R.string.queue_list_view)
+                else stringResource(R.string.queue_arc_view)
+              TooltipBox(
+                positionProvider =
+                  TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                tooltip = { PlainTooltip { Text(viewToggleDescription) } },
+                state = rememberTooltipState(),
+              ) {
+                FilledTonalIconButton(
+                  onClick = { useArcQueue = !useArcQueue },
+                  colors = queueActionColors,
+                  modifier = Modifier.size(36.dp).then(queueActionBorder),
+                ) {
+                  Icon(
+                    painter =
+                      painterResource(
+                        if (useArcQueue) R.drawable.list else R.drawable.ic_arc_queue,
+                      ),
+                    contentDescription = viewToggleDescription,
+                    modifier = Modifier.size(20.dp),
+                  )
+                }
+              }
             }
 
             val hasUpcomingSongs =
@@ -1242,7 +1271,90 @@ fun Queue(
       }
 
       Box(modifier = Modifier.weight(1f)) {
-        LazyColumn(
+        if (useArcQueue && !inSelectMode) {
+          KairoArcQueue(
+            queueWindows = queueWindows,
+            currentWindowIndex = currentWindowIndex,
+            currentPlayingUid = currentPlayingUid,
+            isPlaying = isPlaying,
+            isSheetExpanded = state.isExpanded,
+            pureBlack = pureBlack,
+            canvasColor = if (isNothing) nothingTokens.canvas else background,
+            isListenTogetherGuest = isListenTogetherGuest,
+            automixCount = automix.size,
+            progressProvider = {
+              val dur = playerConnection.player.duration
+              if (dur > 0L) {
+                (playerConnection.player.currentPosition.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
+              } else {
+                0f
+              }
+            },
+            onTrackClick = { index, window ->
+              if (!isListenTogetherGuest) {
+                if (index == currentWindowIndex) {
+                  if (isCasting) {
+                    if (castIsPlaying) {
+                      castHandler?.pause()
+                    } else {
+                      castHandler?.play()
+                    }
+                  } else {
+                    playerConnection.togglePlayPause()
+                  }
+                } else {
+                  if (isCasting) {
+                    val mediaId = window.mediaItem.mediaId
+                    val navigated = castHandler?.navigateToMediaIfInQueue(mediaId) ?: false
+                    if (!navigated) {
+                      playerConnection.player.seekToDefaultPosition(window.firstPeriodIndex)
+                    }
+                  } else {
+                    playerConnection.player.seekToDefaultPosition(window.firstPeriodIndex)
+                    playerConnection.player.playWhenReady = true
+                  }
+                }
+              }
+            },
+            onTrackLongClick = { window ->
+              if (!inSelectMode) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                inSelectMode = true
+                selection.add(window.mediaItem.mediaId)
+              }
+            },
+            onTrackMenuClick = { window ->
+              window.mediaItem.metadata?.let { meta ->
+                menuState.show {
+                  QueueMenu(
+                    mediaMetadata = meta,
+                    navController = navController,
+                    playerBottomSheetState = playerBottomSheetState,
+                    onShowDetailsDialog = {
+                      window.mediaItem.mediaId.let {
+                        bottomSheetPageState.show { ShowMediaInfo(it) }
+                      }
+                    },
+                    onDismiss = menuState::dismiss,
+                  )
+                }
+              }
+            },
+            onStepPrevious = {
+              if (!isListenTogetherGuest) {
+                playerConnection.seekToPrevious()
+              }
+            },
+            onStepNext = {
+              if (!isListenTogetherGuest) {
+                playerConnection.seekToNext()
+              }
+            },
+            onSwitchToList = { useArcQueue = false },
+            modifier = Modifier.fillMaxSize(),
+          )
+        } else {
+          LazyColumn(
           state = lazyListState,
           contentPadding =
             WindowInsets.systemBars
@@ -1525,6 +1637,7 @@ fun Queue(
               }
             }
           }
+        }
         }
 
         SnackbarHost(
