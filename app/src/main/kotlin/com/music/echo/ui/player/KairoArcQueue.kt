@@ -46,12 +46,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -95,7 +97,8 @@ private val WaveformHeightsDp =
  *
  * Fully native Jetpack Compose with spring physics that rest at 0 FPS (no continuous render loop
  * or WebView overhead). Automatically adapts to every Kairo theme: Pure Black OLED, Material You
- * (Dark / Light / custom accent), and Nothing OS (Dark / Light with dot-matrix EQ and Nothing Red).
+ * (Dark / Light / custom accent), Monochrome, and Nothing OS (Dark / Light with dot-matrix EQ and
+ * Nothing Red).
  *
  * Unlike a naive wheel picker, scrolling only previews tracks — playback never changes until the
  * user explicitly taps a row or uses the previous/next step chevrons.
@@ -145,18 +148,31 @@ fun KairoArcQueue(
     }
   val leaderColor =
     when {
-      isNothing -> nothingTokens.border
+      isNothing -> nothingTokens.border.copy(alpha = 0.95f)
+      else -> onCanvas.copy(alpha = 0.18f)
+    }
+  val arcTrackColor =
+    when {
+      isNothing -> nothingTokens.border.copy(alpha = 0.92f)
+      isPureBlackCanvas -> Color.White.copy(alpha = 0.16f)
       else -> onCanvas.copy(alpha = 0.14f)
     }
-  val arcOuterColor =
+  val arcSpineColor =
     when {
       isNothing -> nothingTokens.border.copy(alpha = 0.55f)
-      else -> onCanvas.copy(alpha = 0.09f)
-    }
-  val arcInnerColor =
-    when {
-      isNothing -> nothingTokens.border.copy(alpha = 0.40f)
+      isPureBlackCanvas -> Color.White.copy(alpha = 0.08f)
       else -> onCanvas.copy(alpha = 0.07f)
+    }
+  val pillBgColor =
+    when {
+      isNothing -> nothingTokens.surface1
+      isPureBlackCanvas -> Color(0xFF141416)
+      else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+  val pillBorderColor =
+    when {
+      isNothing -> nothingTokens.border
+      else -> onCanvas.copy(alpha = 0.16f)
     }
 
   if (queueWindows.isEmpty()) {
@@ -211,6 +227,7 @@ fun KairoArcQueue(
     modifier =
       modifier
         .fillMaxSize()
+        .clipToBounds()
         .windowInsetsPadding(
           WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
         )
@@ -268,8 +285,13 @@ fun KairoArcQueue(
     val vpHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
     val centerYPx = vpHeightPx * 0.5f
 
-    // Concave right-hand arc geometry synced to viewport dimensions.
-    val arcRadiusPx = max(with(density) { 360.dp.toPx() }, vpHeightPx * 0.78f)
+    // Balanced right-hand semicircle dial centered around the album art track.
+    val arcRadiusPx =
+      (vpHeightPx * 0.70f).coerceIn(
+        with(density) { 270.dp.toPx() },
+        with(density) { 400.dp.toPx() },
+      )
+    val trackHalfWidthPx = with(density) { 27.dp.toPx() }
     val apexXPx = vpWidthPx - with(density) { 98.dp.toPx() }
     val arcCenterXPx = apexXPx + arcRadiusPx
 
@@ -277,23 +299,32 @@ fun KairoArcQueue(
     val baseNodeRadiusPx = with(density) { (baseNodeSizeDp / 2).toPx() }
     val rowHeightPx = with(density) { itemSpacingDp.toPx() }
     val leftPaddingPx = with(density) { 6.dp.toPx() }
-    val menuSlotWidthPx = with(density) { 36.dp.toPx() }
-    val metaWidthDp = if (maxWidth >= 380.dp) 156.dp else 138.dp
+    val menuSlotWidthPx = with(density) { 34.dp.toPx() }
+    val metaWidthDp =
+      when {
+        maxWidth >= 400.dp -> 166.dp
+        maxWidth >= 380.dp -> 154.dp
+        else -> 136.dp
+      }
     val metaWidthPx = with(density) { metaWidthDp.toPx() }
-    val lineStartGapPx = with(density) { 10.dp.toPx() }
-    val lineEndGapPx = with(density) { 6.dp.toPx() }
+    val lineStartGapPx = with(density) { 8.dp.toPx() }
+    val lineEndGapPx = with(density) { 5.dp.toPx() }
     val lineStartXPx = leftPaddingPx + menuSlotWidthPx + metaWidthPx + lineStartGapPx
 
-    fun arcXForOffsetY(offsetY: Float): Float {
-      val clamped = offsetY.coerceIn(-arcRadiusPx + 1f, arcRadiusPx - 1f)
-      return arcCenterXPx - sqrt((arcRadiusPx * arcRadiusPx - clamped * clamped).coerceAtLeast(0f))
+    val currentScroll = scrollIndex.value
+    val isPlayingTrackOffCenter =
+      currentWindowIndex in queueWindows.indices && abs(currentScroll - currentWindowIndex) > 1.15f
+
+    fun arcXForOffsetY(offsetY: Float, radius: Float = arcRadiusPx): Float {
+      val clamped = offsetY.coerceIn(-radius + 1f, radius - 1f)
+      return arcCenterXPx - sqrt((radius * radius - clamped * clamped).coerceAtLeast(0f))
     }
 
-    // 1. Faint concentric hairline guide arcs framing the right edge.
+    // 1. Concentric rotary dial tracks, radial ticks, and hero focus reticle.
     Canvas(modifier = Modifier.fillMaxSize()) {
-      val yTop = -40f
-      val yBot = size.height + 40f
-      val steps = 28
+      val yTop = -24f
+      val yBot = size.height + 24f
+      val steps = 36
 
       fun drawGuideArc(radius: Float, color: Color, strokeWidth: Float) {
         val path = Path()
@@ -306,42 +337,105 @@ fun KairoArcQueue(
         drawPath(path = path, color = color, style = Stroke(width = strokeWidth))
       }
 
-      drawGuideArc(arcRadiusPx - with(density) { 46.dp.toPx() }, arcOuterColor, 1f)
-      drawGuideArc(arcRadiusPx, arcInnerColor, 0.9f)
+      val leftTrackRadius = arcRadiusPx + trackHalfWidthPx
+      val rightTrackRadius = (arcRadiusPx - trackHalfWidthPx).coerceAtLeast(60f)
+
+      // Outer & inner tracks evenly framing the circular album covers.
+      drawGuideArc(leftTrackRadius, arcTrackColor, 1.1.dp.toPx())
+      drawGuideArc(arcRadiusPx, arcSpineColor, 0.9.dp.toPx())
+      drawGuideArc(rightTrackRadius, arcTrackColor.copy(alpha = arcTrackColor.alpha * 0.72f), 0.9.dp.toPx())
+
+      // Precision radial dial ticks along the inner (left) arc rail.
+      val shortTickPx = 4.dp.toPx()
+      val majorTickPx = 6.5.dp.toPx()
+      val centerTickPx = 9.dp.toPx()
+      for (halfStep in -6..6) {
+        val dy = halfStep * (itemSpacingPx * 0.5f)
+        if (abs(dy) > size.height * 0.48f) continue
+        val railX = arcXForOffsetY(dy, leftTrackRadius)
+        val railY = centerYPx + dy
+        val dxToCenter = arcCenterXPx - railX
+        val dyToCenter = centerYPx - railY
+        val distToCenter = sqrt(dxToCenter * dxToCenter + dyToCenter * dyToCenter).coerceAtLeast(1f)
+        // Outward normal pointing left from the dial arc toward the track metadata.
+        val nx = -dxToCenter / distToCenter
+        val ny = -dyToCenter / distToCenter
+        val isCenter = halfStep == 0
+        val isMajor = halfStep % 2 == 0
+        val tickLen = if (isCenter) centerTickPx else if (isMajor) majorTickPx else shortTickPx
+        val tickAlpha =
+          (1f - abs(dy) / (size.height * 0.52f)).coerceIn(0.15f, 1f)
+        drawLine(
+          color = if (isCenter) accentColor.copy(alpha = 0.85f) else arcTrackColor.copy(alpha = arcTrackColor.alpha * tickAlpha),
+          start = Offset(railX, railY),
+          end = Offset(railX + nx * tickLen, railY + ny * tickLen),
+          strokeWidth = if (isCenter) 1.6.dp.toPx() else 1.dp.toPx(),
+          cap = StrokeCap.Round,
+        )
+      }
+
+      // Subtle center focus reticle locking the active slot to the dial apex.
+      drawCircle(
+        color =
+          if (isPlayingTrackOffCenter) onCanvas.copy(alpha = 0.16f)
+          else accentColor.copy(alpha = 0.22f),
+        radius = trackHalfWidthPx,
+        center = Offset(apexXPx, centerYPx),
+        style = Stroke(width = 1.dp.toPx()),
+      )
+
+      // Short horizontal pointer tick linking the right rail to the PLAYING badge.
+      val rightRailApexX = apexXPx + trackHalfWidthPx
+      drawLine(
+        color = accentColor.copy(alpha = 0.55f),
+        start = Offset(rightRailApexX, centerYPx),
+        end = Offset(rightRailApexX + 10.dp.toPx(), centerYPx),
+        strokeWidth = 1.2.dp.toPx(),
+        cap = StrokeCap.Round,
+      )
     }
 
-    // 2. Visible curved queue rows (windowed around scrollIndex for minimal composition cost).
-    val currentScroll = scrollIndex.value
+    // 2. Visible curved queue rows (windowed AND strictly viewport-culled for 0 waste).
     val firstVisible = max(0, (currentScroll - 5.2f).toInt())
     val lastVisible = min(maxIndex, (currentScroll + 5.2f).roundToInt())
 
     for (idx in firstVisible..lastVisible) {
+      val offsetIdx = idx.toFloat() - currentScroll
+      val offsetY = offsetIdx * itemSpacingPx
+      if (abs(offsetY) > vpHeightPx * 0.5f + rowHeightPx) continue
+
       val window = queueWindows[idx]
       val metadata = window.mediaItem.metadata ?: continue
       key(window.uid) {
-        val offsetIdx = idx.toFloat() - currentScroll
-        val offsetY = offsetIdx * itemSpacingPx
         val dist = abs(offsetIdx)
         val isCentered = dist < 0.45f
         val isActivePlaying = window.uid == currentPlayingUid
 
         val scale =
-          if (dist < 1f) 1.35f - dist * 0.35f
-          else max(0.76f, 1f - (dist - 1f) * 0.08f)
-        val rowAlpha = (1f - dist * 0.21f).coerceIn(0.18f, 1f)
+          if (dist < 1f) 1.34f - dist * 0.34f
+          else max(0.74f, 1f - (dist - 1f) * 0.09f)
+        val rowAlpha = (1f - dist * 0.19f).coerceIn(0.22f, 1f)
+        val metaPullPx =
+          if (dist < 1f) with(density) { ((1f - dist) * 4.dp.toPx()) } else 0f
 
         val arcXPx = arcXForOffsetY(offsetY)
         val scaledNodeRadiusPx = baseNodeRadiusPx * scale
         val leaderWidthPx =
           (arcXPx - scaledNodeRadiusPx - lineStartXPx - lineEndGapPx).coerceAtLeast(
-            with(density) { 6.dp.toPx() },
+            with(density) { 10.dp.toPx() },
           )
         val leaderWidthDp = with(density) { leaderWidthPx.toDp() }
         val activeLeaderColor =
           when {
-            isActivePlaying -> accentColor.copy(alpha = 0.55f)
-            isCentered -> onCanvas.copy(alpha = 0.28f)
+            isActivePlaying -> accentColor.copy(alpha = 0.78f)
+            isCentered -> onCanvas.copy(alpha = 0.46f)
             else -> leaderColor
+          }
+        val dotRadiusDp =
+          when {
+            isActivePlaying -> 2.4.dp
+            isCentered -> 2.dp
+            else -> 1.4.dp
           }
 
         val durationText =
@@ -383,33 +477,38 @@ fun KairoArcQueue(
             if (!isListenTogetherGuest) {
               IconButton(
                 onClick = { onTrackMenuClick(window) },
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(34.dp),
               ) {
                 Icon(
                   painter = painterResource(R.drawable.more_horiz),
                   contentDescription = stringResource(R.string.more_options),
-                  tint = onCanvasMuted.copy(alpha = 0.72f),
+                  tint = onCanvasMuted.copy(alpha = if (isCentered || isActivePlaying) 0.9f else 0.65f),
                   modifier = Modifier.size(18.dp),
                 )
               }
             } else {
-              Spacer(modifier = Modifier.width(36.dp))
+              Spacer(modifier = Modifier.width(34.dp))
             }
 
-            Column(modifier = Modifier.width(metaWidthDp)) {
+            Column(
+              modifier =
+                Modifier
+                  .width(metaWidthDp)
+                  .graphicsLayer { translationX = metaPullPx },
+            ) {
               Text(
                 text = metadata.title,
                 style =
                   if (isNothing) {
                     NothingTextStyles.trackTitle.copy(
-                      fontSize = if (isActivePlaying || isCentered) 14.sp else 13.sp,
+                      fontSize = if (isActivePlaying || isCentered) 14.5.sp else 12.5.sp,
                       fontWeight =
                         if (isActivePlaying || isCentered) FontWeight.SemiBold
                         else FontWeight.Medium,
                     )
                   } else {
                     MaterialTheme.typography.bodyMedium.copy(
-                      fontSize = if (isActivePlaying || isCentered) 14.5.sp else 13.sp,
+                      fontSize = if (isActivePlaying || isCentered) 15.sp else 12.5.sp,
                       fontWeight =
                         if (isActivePlaying || isCentered) FontWeight.SemiBold
                         else FontWeight.Medium,
@@ -419,23 +518,42 @@ fun KairoArcQueue(
                   when {
                     isActivePlaying -> onCanvas
                     isCentered -> onCanvas.copy(alpha = 0.96f)
-                    else -> onCanvas.copy(alpha = 0.82f)
+                    else -> onCanvas.copy(alpha = 0.80f)
                   },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
 
-              Text(
-                text = subtitleText,
-                style =
-                  if (isNothing) NothingTextStyles.meta
-                  else MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                color =
-                  if (isActivePlaying || isCentered) onCanvasMuted.copy(alpha = 0.85f)
-                  else onCanvasMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-              )
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Text(
+                  text = subtitleText,
+                  style =
+                    if (isNothing) NothingTextStyles.meta.copy(fontSize = 11.sp)
+                    else MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                  color =
+                    if (isActivePlaying || isCentered) onCanvasMuted.copy(alpha = 0.88f)
+                    else onCanvasMuted,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                  modifier = Modifier.weight(1f, fill = false),
+                )
+                if (isCentered && !isActivePlaying && !isListenTogetherGuest) {
+                  Text(
+                    text = " • ${stringResource(R.string.play)}",
+                    style =
+                      if (isNothing) NothingTextStyles.monoBadge.copy(fontSize = 9.sp)
+                      else MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                      ),
+                    color = accentColor.copy(alpha = 0.90f),
+                    maxLines = 1,
+                  )
+                }
+              }
 
               // Real live progress waveform strictly on the active playing track.
               if (isActivePlaying) {
@@ -449,16 +567,31 @@ fun KairoArcQueue(
               }
             }
 
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(8.dp))
 
-            // Horizontal leader line stretching from metadata to the circular artwork node.
-            Box(
-              modifier =
-                Modifier
-                  .width(leaderWidthDp)
-                  .height(1.dp)
-                  .background(activeLeaderColor),
-            )
+            // Gradient leader line + endpoint dot visually anchoring metadata to the dial node.
+            Canvas(modifier = Modifier.width(leaderWidthDp).height(8.dp)) {
+              val cy = size.height / 2f
+              val dotR = dotRadiusDp.toPx()
+              val lineEndX = (size.width - dotR).coerceAtLeast(0f)
+              drawLine(
+                brush =
+                  Brush.horizontalGradient(
+                    colors = listOf(activeLeaderColor.copy(alpha = 0.12f), activeLeaderColor),
+                    startX = 0f,
+                    endX = lineEndX,
+                  ),
+                start = Offset(0f, cy),
+                end = Offset(lineEndX, cy),
+                strokeWidth = if (isActivePlaying || isCentered) 1.2.dp.toPx() else 0.9.dp.toPx(),
+                cap = StrokeCap.Round,
+              )
+              drawCircle(
+                color = activeLeaderColor,
+                radius = dotR,
+                center = Offset(lineEndX, cy),
+              )
+            }
           }
 
           // Circular album cover node positioned precisely along the right-hand arc.
@@ -481,23 +614,17 @@ fun KairoArcQueue(
                 .then(
                   if (isActivePlaying) {
                     Modifier
-                      .border(1.dp, accentColor.copy(alpha = 0.55f), CircleShape)
+                      .border(1.2.dp, accentColor.copy(alpha = 0.85f), CircleShape)
                       .padding(2.dp)
                       .border(1.dp, canvasColor, CircleShape)
                   } else if (isCentered) {
-                    Modifier.border(1.dp, onCanvas.copy(alpha = 0.35f), CircleShape)
+                    Modifier.border(1.dp, onCanvas.copy(alpha = 0.55f), CircleShape)
                   } else {
-                    Modifier.border(0.75.dp, onCanvas.copy(alpha = 0.14f), CircleShape)
+                    Modifier.border(0.75.dp, onCanvas.copy(alpha = 0.18f), CircleShape)
                   },
                 )
                 .clip(CircleShape)
-                .background(
-                  when {
-                    isNothing -> nothingTokens.surface1
-                    isPureBlackCanvas -> Color(0xFF141416)
-                    else -> MaterialTheme.colorScheme.surfaceVariant
-                  },
-                ),
+                .background(pillBgColor),
           ) {
             AsyncImage(
               model = metadata.thumbnailUrl,
@@ -538,13 +665,13 @@ fun KairoArcQueue(
       }
     }
 
-    // 3. Soft top & bottom gradient scrims (avoids CompositingStrategy.Offscreen GPU cost).
+    // 3. Tight top & bottom gradient scrims (avoids CompositingStrategy.Offscreen GPU cost).
     Box(
       modifier =
         Modifier
           .align(Alignment.TopCenter)
           .fillMaxWidth()
-          .height(52.dp)
+          .height(34.dp)
           .background(
             Brush.verticalGradient(listOf(canvasColor, canvasColor.copy(alpha = 0f))),
           ),
@@ -554,7 +681,7 @@ fun KairoArcQueue(
         Modifier
           .align(Alignment.BottomCenter)
           .fillMaxWidth()
-          .height(58.dp)
+          .height(42.dp)
           .background(
             Brush.verticalGradient(listOf(canvasColor.copy(alpha = 0f), canvasColor)),
           ),
@@ -577,7 +704,7 @@ fun KairoArcQueue(
         Icon(
           painter = painterResource(R.drawable.expand_less),
           contentDescription = stringResource(R.string.cd_previous),
-          tint = onCanvasMuted.copy(alpha = if (!isListenTogetherGuest) 0.8f else 0.3f),
+          tint = onCanvasMuted.copy(alpha = if (!isListenTogetherGuest) 0.85f else 0.3f),
           modifier = Modifier.size(18.dp),
         )
       }
@@ -630,47 +757,79 @@ fun KairoArcQueue(
         Icon(
           painter = painterResource(R.drawable.expand_more),
           contentDescription = stringResource(R.string.cd_next),
-          tint = onCanvasMuted.copy(alpha = if (!isListenTogetherGuest) 0.8f else 0.3f),
+          tint = onCanvasMuted.copy(alpha = if (!isListenTogetherGuest) 0.85f else 0.3f),
           modifier = Modifier.size(18.dp),
         )
       }
     }
 
-    if (automixCount > 0) {
+    // 5. Compact bottom-left chips: Jump to Playing (when scrolled away) + Similar Content.
+    if (isPlayingTrackOffCenter || automixCount > 0) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier =
           Modifier
             .align(Alignment.BottomStart)
-            .padding(start = 16.dp, bottom = 14.dp)
-            .clip(CircleShape)
-            .background(
-              when {
-                isNothing -> nothingTokens.surface1
-                isPureBlackCanvas -> Color(0xFF141416)
-                else -> MaterialTheme.colorScheme.surfaceVariant
-              },
-            )
-            .border(
-              width = 1.dp,
-              color = if (isNothing) nothingTokens.border else onCanvas.copy(alpha = 0.14f),
-              shape = CircleShape,
-            )
-            .clickable(onClick = onSwitchToList)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(start = 16.dp, bottom = 14.dp),
       ) {
-        Text(
-          text =
-            "${stringResource(R.string.similar_content)} (+$automixCount)".let {
-              if (isNothing) it.uppercase() else it
-            },
-          style =
-            if (isNothing) NothingTextStyles.monoBadge
-            else MaterialTheme.typography.labelSmall,
-          color = onCanvasMuted,
-          maxLines = 1,
-        )
+        if (isPlayingTrackOffCenter) {
+          val arrow = if (currentWindowIndex < currentScroll) "↑" else "↓"
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+              Modifier
+                .clip(CircleShape)
+                .background(pillBgColor)
+                .border(width = 1.dp, color = accentColor.copy(alpha = 0.65f), shape = CircleShape)
+                .clickable {
+                  scope.launch {
+                    scrollIndex.animateTo(
+                      targetValue = currentWindowIndex.toFloat(),
+                      animationSpec = spring(stiffness = 380f, dampingRatio = 0.86f),
+                    )
+                  }
+                }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+          ) {
+            Text(
+              text =
+                "$arrow ${stringResource(R.string.now_playing)}".let {
+                  if (isNothing) it.uppercase() else it
+                },
+              style =
+                if (isNothing) NothingTextStyles.monoBadge
+                else MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+              color = onCanvas,
+              maxLines = 1,
+            )
+          }
+        }
+
+        if (automixCount > 0) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+              Modifier
+                .clip(CircleShape)
+                .background(pillBgColor)
+                .border(width = 1.dp, color = pillBorderColor, shape = CircleShape)
+                .clickable(onClick = onSwitchToList)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+          ) {
+            Text(
+              text =
+                "${stringResource(R.string.similar_content)} (+$automixCount)".let {
+                  if (isNothing) it.uppercase() else it
+                },
+              style =
+                if (isNothing) NothingTextStyles.monoBadge
+                else MaterialTheme.typography.labelSmall,
+              color = onCanvasMuted,
+              maxLines = 1,
+            )
+          }
+        }
       }
     }
   }

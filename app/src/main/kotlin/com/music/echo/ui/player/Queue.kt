@@ -97,7 +97,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
@@ -771,7 +773,9 @@ fun Queue(
     ) {
       Column(
         modifier =
-          Modifier.clickable(
+          Modifier.zIndex(2f)
+            .background(if (isNothing) nothingTokens.canvas else background)
+            .clickable(
               indication = null,
               interactionSource = remember { MutableInteractionSource() },
             ) {}
@@ -1165,7 +1169,7 @@ fun Queue(
                 FilledTonalIconButton(
                   onClick = { useArcQueue = !useArcQueue },
                   colors = queueActionColors,
-                  modifier = Modifier.size(36.dp).then(queueActionBorder),
+                  modifier = Modifier.size(40.dp).then(queueActionBorder),
                 ) {
                   Icon(
                     painter =
@@ -1191,7 +1195,7 @@ fun Queue(
                 FilledTonalIconButton(
                   onClick = { showClearQueueDialog = true },
                   colors = queueActionColors,
-                  modifier = Modifier.size(36.dp).then(queueActionBorder),
+                  modifier = Modifier.size(40.dp).then(queueActionBorder),
                 ) {
                   Icon(
                     painter = painterResource(R.drawable.clear_all),
@@ -1270,7 +1274,7 @@ fun Queue(
         }
       }
 
-      Box(modifier = Modifier.weight(1f)) {
+      Box(modifier = Modifier.weight(1f).clipToBounds()) {
         if (useArcQueue && !inSelectMode) {
           KairoArcQueue(
             queueWindows = queueWindows,
