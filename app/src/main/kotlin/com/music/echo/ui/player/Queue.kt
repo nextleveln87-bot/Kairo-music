@@ -1285,6 +1285,7 @@ fun Queue(
             pureBlack = pureBlack,
             canvasColor = if (isNothing) nothingTokens.canvas else background,
             isListenTogetherGuest = isListenTogetherGuest,
+            locked = locked,
             automixCount = automix.size,
             progressProvider = {
               val dur = playerConnection.player.duration
@@ -1316,6 +1317,73 @@ fun Queue(
                   } else {
                     playerConnection.player.seekToDefaultPosition(window.firstPeriodIndex)
                     playerConnection.player.playWhenReady = true
+                  }
+                }
+              }
+            },
+            onTrackPlay = { index, window ->
+              if (!isListenTogetherGuest) {
+                if (index == currentWindowIndex) {
+                  if (isCasting) {
+                    castHandler?.play()
+                  } else {
+                    playerConnection.player.playWhenReady = true
+                  }
+                } else {
+                  if (isCasting) {
+                    val mediaId = window.mediaItem.mediaId
+                    val navigated = castHandler?.navigateToMediaIfInQueue(mediaId) ?: false
+                    if (!navigated) {
+                      playerConnection.player.seekToDefaultPosition(window.firstPeriodIndex)
+                      playerConnection.player.playWhenReady = true
+                    }
+                  } else {
+                    playerConnection.player.seekToDefaultPosition(window.firstPeriodIndex)
+                    playerConnection.player.playWhenReady = true
+                  }
+                }
+              }
+            },
+            onTrackRemove = { index, window ->
+              if (!locked && !isListenTogetherGuest) {
+                val removeIdx = window.firstPeriodIndex
+                if (removeIdx in 0 until playerConnection.player.mediaItemCount) {
+                  playerConnection.player.removeMediaItem(removeIdx)
+                  dismissJob?.cancel()
+                  dismissJob = coroutineScope.launch {
+                    val snackbarResult =
+                      snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.removed_from_queue),
+                        actionLabel = context.getString(R.string.undo),
+                        duration = SnackbarDuration.Short,
+                      )
+                    if (snackbarResult == SnackbarResult.ActionPerformed) {
+                      playerConnection.player.addMediaItem(window.mediaItem)
+                      val lastIdx = (playerConnection.player.mediaItemCount - 1).coerceAtLeast(0)
+                      playerConnection.player.moveMediaItem(lastIdx, removeIdx.coerceIn(0, lastIdx))
+                    }
+                  }
+                }
+              }
+            },
+            onTrackMove = { fromIndex, toIndex ->
+              if (!locked && !isListenTogetherGuest && queueWindows.isNotEmpty()) {
+                val safeFrom = fromIndex.coerceIn(0, queueWindows.lastIndex)
+                val safeTo = toIndex.coerceIn(0, queueWindows.lastIndex)
+                if (safeFrom != safeTo) {
+                  if (!playerConnection.player.shuffleModeEnabled) {
+                    playerConnection.player.moveMediaItem(safeFrom, safeTo)
+                  } else {
+                    playerConnection.player.setShuffleOrder(
+                      DefaultShuffleOrder(
+                        queueWindows
+                          .map { it.firstPeriodIndex }
+                          .toMutableList()
+                          .move(safeFrom, safeTo)
+                          .toIntArray(),
+                        System.currentTimeMillis(),
+                      ),
+                    )
                   }
                 }
               }
