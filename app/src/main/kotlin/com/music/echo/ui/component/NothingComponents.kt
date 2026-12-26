@@ -102,31 +102,21 @@ fun NothingDotEqualizer(
   inactiveColor: Color = MaterialTheme.nothing.textMuted.copy(alpha = 0.35f),
   peakColor: Color = NothingRed,
 ) {
-  val levels = remember(columns) { List(columns) { Animatable(if (isPlaying) 0.5f else 0.25f) } }
+  val levels =
+    remember(columns) {
+      mutableStateOf(
+        FloatArray(columns) { idx -> if (idx % 2 == 0) 0.35f else 0.2f },
+      )
+    }
 
   LaunchedEffect(isPlaying, columns) {
     if (!isPlaying) {
-      levels.forEachIndexed { idx, anim ->
-        launch {
-          anim.animateTo(
-            targetValue = if (idx % 2 == 0) 0.35f else 0.2f,
-            animationSpec = tween(NothingMotion.FastDurationMs),
-          )
-        }
-      }
+      levels.value = FloatArray(columns) { idx -> if (idx % 2 == 0) 0.35f else 0.2f }
       return@LaunchedEffect
     }
-    levels.forEachIndexed { idx, anim ->
-      launch {
-        delay(idx * 35L)
-        while (true) {
-          anim.animateTo(
-            targetValue = 0.25f + Random.nextFloat() * 0.75f,
-            animationSpec = tween(durationMillis = 120),
-          )
-          delay(45L)
-        }
-      }
+    while (true) {
+      levels.value = FloatArray(columns) { 0.25f + Random.nextFloat() * 0.75f }
+      delay(190L)
     }
   }
 
@@ -137,10 +127,11 @@ fun NothingDotEqualizer(
     val dPx = dotSize.toPx()
     val sPx = dotSpacing.toPx()
     val radius = dPx / 2f
+    val currentLevels = levels.value
 
     for (col in 0 until columns) {
-      val activeRows =
-        (levels[col].value * rows).roundToInt().coerceIn(if (isPlaying) 1 else 0, rows)
+      val level = currentLevels.getOrElse(col) { 0.25f }
+      val activeRows = (level * rows).roundToInt().coerceIn(if (isPlaying) 1 else 0, rows)
       for (rowFromBottom in 0 until rows) {
         val rowFromTop = rows - 1 - rowFromBottom
         val cx = col * (dPx + sPx) + radius

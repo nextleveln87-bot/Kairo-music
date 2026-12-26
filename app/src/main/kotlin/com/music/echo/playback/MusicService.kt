@@ -8057,7 +8057,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       isReady = { id -> withContext(Dispatchers.IO) { isAnalysisReady(id) } },
       analyze = { id ->
         maybeAnalyzeBeat(id, BeatAnalysisPriority.LOOKAHEAD)
-        beatAnalysisJobs[id]?.job?.join()
+        val job = beatAnalysisJobs[id]?.job
+        job?.join()
+        if (job != null) kotlinx.coroutines.delay(1_500L)
         withContext(Dispatchers.IO) { isAnalysisReady(id) }
       },
       limits = ::analysisLimits,
@@ -8959,7 +8961,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     private const val MIX_UNALIGNED_MAX_OVERLAP_MS = 16_000L
     /** Beats after the blend over which the engine brings the next song back to its own tempo. */
     private const val MIX_EASE_BEATS = 8
-    private const val ANALYSIS_QUEUE_MAX = 300
+    private const val ANALYSIS_QUEUE_MAX = 8
     private const val ANALYSIS_IDLE_GRACE_MS = 60_000L
     const val PERSISTENT_MIX_FILE = "persistent_mix.data"
     /** A song whose analysis failed (no tempo stored) is tried again after this. */

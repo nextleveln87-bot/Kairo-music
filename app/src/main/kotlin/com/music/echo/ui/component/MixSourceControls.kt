@@ -324,20 +324,20 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
   val colors = MaterialTheme.colorScheme
 
   Surface(
-    shape = RoundedCornerShape(20.dp),
+    shape = RoundedCornerShape(16.dp),
     color = if (isNothing) tokens.surface1 else colors.surfaceContainerHigh,
     border =
       if (isNothing) BorderStroke(1.dp, tokens.border)
       else BorderStroke(0.5.dp, colors.outlineVariant.copy(alpha = 0.35f)),
-    modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+    modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
   ) {
-    Column(modifier = Modifier.animateContentSize().padding(horizontal = 14.dp, vertical = 12.dp)) {
+    Column(modifier = Modifier.animateContentSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth(),
       ) {
         Surface(
-          shape = RoundedCornerShape(12.dp),
+          shape = RoundedCornerShape(10.dp),
           color =
             if (isNothing) {
               if (on) NothingRed.copy(alpha = 0.15f) else tokens.surface2
@@ -345,7 +345,7 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
               if (on) colors.primaryContainer else colors.surfaceContainer
             },
           border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
-          modifier = Modifier.size(38.dp),
+          modifier = Modifier.size(32.dp),
         ) {
           Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             Icon(
@@ -357,11 +357,11 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
                 } else {
                   if (on) colors.onPrimaryContainer else colors.onSurfaceVariant
                 },
-              modifier = Modifier.size(20.dp),
+              modifier = Modifier.size(17.dp),
             )
           }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -371,6 +371,7 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
               text = stringResource(R.string.mix_source),
               style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
               color = if (isNothing) tokens.textPrimary else colors.onSurface,
+              maxLines = 1,
             )
             MixBetaBadge()
           }
@@ -378,6 +379,8 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
             text = stringResource(R.string.mix_source_desc),
             style = MaterialTheme.typography.bodySmall,
             color = if (isNothing) tokens.textSecondary else colors.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
         Spacer(Modifier.width(8.dp))
@@ -406,7 +409,7 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
             color =
               if (isNothing) tokens.border.copy(alpha = 0.6f)
               else colors.outlineVariant.copy(alpha = 0.4f),
-            modifier = Modifier.padding(vertical = 10.dp),
+            modifier = Modifier.padding(vertical = 6.dp),
           )
 
           Row(
@@ -414,30 +417,34 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth(),
           ) {
             Surface(
-              shape = RoundedCornerShape(10.dp),
+              shape = RoundedCornerShape(8.dp),
               color = if (isNothing) tokens.surface2 else colors.surfaceContainer,
-              modifier = Modifier.size(34.dp),
+              modifier = Modifier.size(28.dp),
             ) {
               Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
                   painter = painterResource(R.drawable.shuffle),
                   contentDescription = null,
                   tint = if (isNothing) tokens.textSecondary else colors.primary,
-                  modifier = Modifier.size(17.dp),
+                  modifier = Modifier.size(15.dp),
                 )
               }
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
               Text(
                 text = stringResource(R.string.automix_pick_best_next),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = if (isNothing) tokens.textPrimary else colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
               )
               Text(
                 text = stringResource(R.string.automix_pick_best_next_desc),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.labelSmall,
                 color = if (isNothing) tokens.textSecondary else colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
               )
             }
             Spacer(Modifier.width(8.dp))
@@ -455,56 +462,49 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
           }
 
           if (analysis.total > 0) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
             val fraction = (analysis.ready.toFloat() / analysis.total.toFloat()).coerceIn(0f, 1f)
             val pct = (fraction * 100f).roundToInt()
-            Surface(
-              shape = RoundedCornerShape(14.dp),
-              color = if (isNothing) tokens.surface2 else colors.surfaceContainer,
-              border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
-              modifier = Modifier.fillMaxWidth(),
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
             ) {
-              Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                Row(
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.SpaceBetween,
-                  modifier = Modifier.fillMaxWidth(),
-                ) {
-                  Text(
-                    text =
-                      if (analysis.complete) {
-                        stringResource(R.string.mix_analysis_done, analysis.total)
-                      } else {
-                        stringResource(
-                          R.string.mix_analysis_progress,
-                          analysis.ready,
-                          analysis.total,
-                        )
-                      },
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                    color = if (isNothing) tokens.textPrimary else colors.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                  )
-                  Text(
-                    text = "$pct%",
-                    style =
-                      if (isNothing) NothingTextStyles.monoBadge
-                      else
-                        MaterialTheme.typography.labelSmall.copy(
-                          fontWeight = FontWeight.Bold,
-                        ),
-                    color = if (isNothing) NothingRed else colors.primary,
-                  )
-                }
-                Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(
-                  progress = { fraction },
-                  strokeCap = StrokeCap.Round,
-                  color = if (isNothing) NothingRed else colors.primary,
-                  trackColor = if (isNothing) tokens.surface1 else colors.surfaceContainerHighest,
-                  modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
-                )
-              }
+              Text(
+                text =
+                  if (analysis.complete) {
+                    stringResource(R.string.mix_analysis_done, analysis.total)
+                  } else {
+                    stringResource(
+                      R.string.mix_analysis_progress,
+                      analysis.ready,
+                      analysis.total,
+                    )
+                  },
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isNothing) tokens.textSecondary else colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+              )
+              LinearProgressIndicator(
+                progress = { fraction },
+                strokeCap = StrokeCap.Round,
+                color = if (isNothing) NothingRed else colors.primary,
+                trackColor = if (isNothing) tokens.surface2 else colors.surfaceContainerHighest,
+                modifier = Modifier.width(68.dp).height(4.dp).clip(CircleShape),
+              )
+              Text(
+                text = "$pct%",
+                style =
+                  if (isNothing) NothingTextStyles.monoBadge
+                  else
+                    MaterialTheme.typography.labelSmall.copy(
+                      fontWeight = FontWeight.Bold,
+                    ),
+                color = if (isNothing) NothingRed else colors.primary,
+                maxLines = 1,
+              )
             }
           }
         }
@@ -535,21 +535,26 @@ fun MixBars(
   size: Dp = 14.dp,
   bpm: Float? = null,
 ) {
-  val beatMs = (bpm?.takeIf { it in 40f..240f }?.let { 60_000f / it } ?: 500f).toInt()
-  val transition = rememberInfiniteTransition(label = "MixBars")
-  val phase by
-    transition.animateFloat(
-      initialValue = 0f,
-      targetValue = 1f,
-      animationSpec =
-        infiniteRepeatable(tween(beatMs * 2, easing = LinearEasing), RepeatMode.Restart),
-      label = "MixBarsPhase",
-    )
-  val rest = floatArrayOf(0.45f, 0.8f, 0.6f, 0.35f)
+  val phaseState =
+    if (animated) {
+      val beatMs = (bpm?.takeIf { it in 40f..240f }?.let { 60_000f / it } ?: 500f).toInt()
+      val transition = rememberInfiniteTransition(label = "MixBars")
+      transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec =
+          infiniteRepeatable(tween(beatMs * 2, easing = LinearEasing), RepeatMode.Restart),
+        label = "MixBarsPhase",
+      )
+    } else {
+      null
+    }
+  val rest = remember { floatArrayOf(0.45f, 0.8f, 0.6f, 0.35f) }
   Canvas(modifier.size(size)) {
     val bars = 4
     val gap = this.size.width * 0.12f
     val barW = (this.size.width - gap * (bars - 1)) / bars
+    val phase = phaseState?.value ?: 0f
     for (i in 0 until bars) {
       val h =
         if (animated) {

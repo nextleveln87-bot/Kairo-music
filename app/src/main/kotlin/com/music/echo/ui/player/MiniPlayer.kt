@@ -1379,13 +1379,13 @@ private fun MiniPlayerBackgroundLayer(
           model =
             ImageRequest.Builder(context)
               .data(mediaMetadata?.thumbnailUrl)
-              .size(64, 64)
+              .size(32, 32)
               .build(),
           contentDescription = null,
           contentScale = ContentScale.Crop,
           colorFilter = ColorFilter.colorMatrix(matrix),
           modifier =
-            Modifier.fillMaxSize().blur(20.dp).graphicsLayer { rotationZ = rotation.value },
+            Modifier.fillMaxSize().graphicsLayer { rotationZ = rotation.value },
         )
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
       }

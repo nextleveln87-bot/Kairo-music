@@ -1,7 +1,9 @@
 package echo.music.iad1tya.ui.player
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -38,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -51,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -64,6 +68,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -76,6 +81,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.media3.common.Timeline
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import echo.music.iad1tya.R
 import echo.music.iad1tya.extensions.metadata
 import echo.music.iad1tya.ui.component.NothingDotEqualizer
@@ -89,6 +95,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -99,19 +106,55 @@ private val WaveformHeightsDp =
     7f, 4f, 9f, 12f, 7f, 10f, 5f, 8f, 11f, 6f, 8f, 4f,
   )
 
+private data class DialTick(
+  val start: Offset,
+  val end: Offset,
+  val isCenter: Boolean,
+  val alphaFactor: Float,
+)
+
+private class ArcDialGeometry(
+  val leftTrackPath: Path,
+  val spinePath: Path,
+  val rightTrackPath: Path,
+  val ticks: List<DialTick>,
+)
+
+private fun buildArcPath(
+  radius: Float,
+  centerYPx: Float,
+  arcCenterXPx: Float,
+  heightPx: Float,
+): Path {
+  val path = Path()
+  val yTop = -24f
+  val yBot = heightPx + 24f
+  val steps = 36
+  for (i in 0..steps) {
+    val y = yTop + (yBot - yTop) * (i.toFloat() / steps)
+    val dy = (y - centerYPx).coerceIn(-radius + 1f, radius - 1f)
+    val x = arcCenterXPx - sqrt((radius * radius - dy * dy).coerceAtLeast(0f))
+    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+  }
+  return path
+}
+
 /**
  * Kairo's signature right-hand Curved Arc Queue ("The Wheel").
  *
- * Fully native Jetpack Compose with spring physics that rest at 0 FPS (no continuous render loop
- * or WebView overhead). Automatically adapts to every Kairo theme: Pure Black OLED, Material You
- * (Dark / Light / custom accent), Monochrome, and Nothing OS (Dark / Light with dot-matrix EQ and
- * Nothing Red).
+ * Engineered for 60-120 FPS in Jetpack Compose:
+ * - Zero per-frame recomposition during wheel scrolling, flinging, horizontal swipes, or reorder
+ *   drags: continuous positions are stored in [mutableFloatStateOf] and read strictly inside layout
+ *   (`offset {}`) and draw (`graphicsLayer {}`, `drawBehind {}`) phases.
+ * - Pre-cached dial `Path` and tick geometry (zero `Path`/`Brush` allocations inside `onDraw`).
+ * - Downsampled Coil thumbnail requests so wheel flings stay light on GPU/RAM.
+ * - Warm `±6` item window so rows never pop in or tear down mid-scroll.
  *
  * Gestures:
  * - Vertical drag anywhere scrolls/previews the queue without switching playback.
- * - Drag circular thumbnail LEFT to play that track immediately.
- * - Drag circular thumbnail RIGHT to remove that track from the queue (with Undo snackbar).
- * - Drag the two-line `=` handle vertically to reorder tracks directly along the arc.
+ * - Drag circular thumbnail LEFT to play immediately (elastic recoil + velvety glide).
+ * - Drag circular thumbnail RIGHT to remove (smooth slide/shrink/fade + Undo snackbar).
+ * - Drag the two-line `=` handle vertically to reorder tracks live along the arc.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -141,7 +184,6 @@ fun KairoArcQueue(
   val isNothing = MaterialTheme.isNothingTheme
   val nothingTokens = MaterialTheme.nothing
   val canEdit = !locked && !isListenTogetherGuest
-  // Derive pure-black contrast from the actual rendered canvas so Light mode never gets white text.
   val isPureBlackCanvas = !isNothing && pureBlack && canvasColor == Color.Black
   val onCanvas =
     when {
@@ -162,6 +204,7 @@ fun KairoArcQueue(
       else -> MaterialTheme.colorScheme.primary
     }
   val removeColor = if (isNothing) NothingRed else MaterialTheme.colorScheme.error
+  val accentIconTint = if (isPureBlackCanvas) Color.Black else Color.White
   val leaderColor =
     when {
       isNothing && nothingTokens.isDark -> Color.White.copy(alpha = 0.20f)
@@ -205,6 +248,7 @@ fun KairoArcQueue(
     return
   }
 
+  val context = LocalContext.current
   val density = LocalDensity.current
   val haptic = LocalHapticFeedback.current
   val scope = rememberCoroutineScope()
@@ -214,19 +258,44 @@ fun KairoArcQueue(
   val maxIndex = (queueWindows.size - 1).coerceAtLeast(0)
   val initialIndex = currentWindowIndex.coerceIn(0, maxIndex)
 
-  // Continuous scroll offset in track-index units (e.g., 6.0f centers index 6).
-  val scrollIndex = remember { Animatable(initialIndex.toFloat()) }
+  // Synchronous float state avoids spawning coroutines or recomposing during finger drags.
+  val scrollPos = remember { mutableFloatStateOf(initialIndex.toFloat()) }
+  val scrollAnim = remember { Animatable(initialIndex.toFloat()) }
+  var scrollJob by remember { mutableStateOf<Job?>(null) }
 
-  // Live reorder state for the `=` drag handle.
+  fun stopScrollAnim() {
+    scrollJob?.cancel()
+    scrollJob = null
+  }
+
+  val currentMaxIndex by rememberUpdatedState(maxIndex)
+
+  fun animateScrollTo(
+    target: Float,
+    spec: AnimationSpec<Float> = spring(dampingRatio = 0.88f, stiffness = 270f),
+  ) {
+    stopScrollAnim()
+    val clamped = target.coerceIn(0f, currentMaxIndex.toFloat())
+    scrollJob =
+      scope.launch {
+        scrollAnim.snapTo(scrollPos.floatValue)
+        scrollAnim.animateTo(clamped, animationSpec = spec) {
+          scrollPos.floatValue = value
+        }
+      }
+  }
+
+  // Reorder state: dragDeltaYPx is read strictly in offset {}/graphicsLayer {} for zero lag.
   var draggingUid by remember { mutableStateOf<Any?>(null) }
   var dragStartIdx by remember { mutableIntStateOf(-1) }
   var dragTargetIdx by remember { mutableIntStateOf(-1) }
-  var dragDeltaYPx by remember { mutableFloatStateOf(0f) }
+  val dragDeltaYPx = remember { mutableFloatStateOf(0f) }
+
   val currentDraggingUid by rememberUpdatedState(draggingUid)
+  val currentQueueSize by rememberUpdatedState(queueWindows.size)
   val currentOnTrackMove by rememberUpdatedState(onTrackMove)
   val currentOnTrackPlay by rememberUpdatedState(onTrackPlay)
   val currentOnTrackRemove by rememberUpdatedState(onTrackRemove)
-  val currentQueueSize by rememberUpdatedState(queueWindows.size)
 
   // Cancel any active reorder cleanly if the dragged track leaves the queue.
   LaunchedEffect(queueWindows) {
@@ -235,27 +304,27 @@ fun KairoArcQueue(
       draggingUid = null
       dragStartIdx = -1
       dragTargetIdx = -1
-      dragDeltaYPx = 0f
+      dragDeltaYPx.floatValue = 0f
     }
   }
 
   // Follow the playing track ONLY when it actually changes (skip / next / song finish).
   LaunchedEffect(currentPlayingUid) {
-    val targetIdx = currentWindowIndex.coerceIn(0, maxIndex)
-    if (abs(scrollIndex.value - targetIdx.toFloat()) > 0.01f) {
-      scrollIndex.animateTo(
-        targetValue = targetIdx.toFloat(),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = 0.86f),
+    val targetIdx = currentWindowIndex.coerceIn(0, maxIndex).toFloat()
+    if (abs(scrollPos.floatValue - targetIdx) > 0.01f) {
+      animateScrollTo(
+        target = targetIdx,
+        spec = spring(dampingRatio = 0.88f, stiffness = 260f),
       )
     }
   }
 
-  // Keep scroll inside valid range when items are removed — never yank user back to playing song.
+  // Clamp cleanly when items are deleted — never yank user back to playing song.
   LaunchedEffect(queueWindows.size) {
-    if (scrollIndex.value > maxIndex.toFloat()) {
-      scrollIndex.animateTo(
-        targetValue = maxIndex.toFloat(),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = 0.86f),
+    if (scrollPos.floatValue > maxIndex.toFloat()) {
+      animateScrollTo(
+        target = maxIndex.toFloat(),
+        spec = spring(dampingRatio = 0.90f, stiffness = 320f),
       )
     }
   }
@@ -275,10 +344,34 @@ fun KairoArcQueue(
     }
   }
 
-  val accentIconTint = if (isPureBlackCanvas) Color.Black else Color.White
+  // Only recompose the window list when crossing an integer song slot (never per pixel).
+  val windowCenterIdx by remember {
+    derivedStateOf { scrollPos.floatValue.roundToInt().coerceIn(0, currentMaxIndex) }
+  }
+  val isPlayingTrackOffCenter by remember(currentWindowIndex, queueWindows.size) {
+    derivedStateOf {
+      currentWindowIndex in queueWindows.indices &&
+        abs(scrollPos.floatValue - currentWindowIndex) > 1.15f
+    }
+  }
+
   val swipeThresholdPx = with(density) { 48.dp.toPx() }
   val maxSwipeLeftPx = with(density) { 74.dp.toPx() }
   val maxSwipeRightPx = with(density) { 78.dp.toPx() }
+  val thumbSizePx = with(density) { 48.dp.toPx().roundToInt().coerceIn(96, 192) }
+  val baseNodeSizeDp = 34.dp
+  val baseNodeSizePx = with(density) { baseNodeSizeDp.toPx() }
+  val baseNodeRadiusPx = baseNodeSizePx * 0.5f
+  val rowHeightPx = itemSpacingPx
+  val leftPaddingDp = 4.dp
+  val dragHandleWidthDp = if (canEdit) 24.dp else 0.dp
+  val menuButtonWidthDp = 26.dp
+  val leftControlsPx =
+    with(density) { (leftPaddingDp + dragHandleWidthDp + menuButtonWidthDp).toPx() }
+  val lineStartGapPx = with(density) { 8.dp.toPx() }
+  val lineEndGapPx = with(density) { 5.dp.toPx() }
+  val trackHalfWidthPx = with(density) { 27.dp.toPx() }
+  val metaPullMaxPx = with(density) { 4.dp.toPx() }
 
   BoxWithConstraints(
     modifier =
@@ -288,83 +381,63 @@ fun KairoArcQueue(
         .windowInsetsPadding(
           WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
         )
-        .pointerInput(queueWindows.size, itemSpacingPx) {
+        .pointerInput(itemSpacingPx) {
           val velocityTracker = VelocityTracker()
           detectVerticalDragGestures(
             onDragStart = {
               if (currentDraggingUid != null) return@detectVerticalDragGestures
               velocityTracker.resetTracking()
-              scope.launch { scrollIndex.stop() }
+              stopScrollAnim()
             },
             onDragEnd = {
               if (currentDraggingUid != null) return@detectVerticalDragGestures
               val velocityPxPerSec = velocityTracker.calculateVelocity().y
+              // Smooth momentum projection matched to 60-120 Hz fling feel.
               val projectedIndex =
-                scrollIndex.value - (velocityPxPerSec / itemSpacingPx) * 0.16f
-              val targetIndex = projectedIndex.roundToInt().coerceIn(0, maxIndex)
-              scope.launch {
-                scrollIndex.animateTo(
-                  targetValue = targetIndex.toFloat(),
-                  animationSpec =
-                    spring(
-                      stiffness = 380f,
-                      dampingRatio = 0.86f,
-                    ),
-                )
-              }
+                scrollPos.floatValue - (velocityPxPerSec / itemSpacingPx) * 0.21f
+              val targetIndex = projectedIndex.roundToInt().coerceIn(0, currentMaxIndex)
+              animateScrollTo(
+                target = targetIndex.toFloat(),
+                spec = spring(dampingRatio = 0.88f, stiffness = 310f),
+              )
             },
             onDragCancel = {
               if (currentDraggingUid != null) return@detectVerticalDragGestures
-              val targetIndex = scrollIndex.value.roundToInt().coerceIn(0, maxIndex)
-              scope.launch {
-                scrollIndex.animateTo(
-                  targetValue = targetIndex.toFloat(),
-                  animationSpec = tween(durationMillis = 220),
-                )
-              }
+              val targetIndex = scrollPos.floatValue.roundToInt().coerceIn(0, currentMaxIndex)
+              animateScrollTo(
+                target = targetIndex.toFloat(),
+                spec = spring(dampingRatio = 0.90f, stiffness = 340f),
+              )
             },
             onVerticalDrag = { change, dragAmount ->
               if (currentDraggingUid != null) return@detectVerticalDragGestures
               change.consume()
               velocityTracker.addPosition(change.uptimeMillis, change.position)
-              val deltaIdx = -dragAmount / itemSpacingPx
-              val rawNext = scrollIndex.value + deltaIdx
-              // Gentle elastic rubber-band past queue ends.
+              val maxIdxF = currentMaxIndex.toFloat()
+              val rawNext = scrollPos.floatValue - (dragAmount / itemSpacingPx)
               val clampedNext =
                 when {
-                  rawNext < 0f -> rawNext * 0.25f
-                  rawNext > maxIndex.toFloat() ->
-                    maxIndex.toFloat() + (rawNext - maxIndex.toFloat()) * 0.25f
+                  rawNext < 0f -> rawNext * 0.22f
+                  rawNext > maxIdxF -> maxIdxF + (rawNext - maxIdxF) * 0.22f
                   else -> rawNext
                 }
-              scope.launch { scrollIndex.snapTo(clampedNext) }
+              scrollPos.floatValue = clampedNext
             },
           )
         },
   ) {
     val vpWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
     val vpHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-    // Slightly above geometric center so early tracks don't leave a large top gap.
     val centerYPx = vpHeightPx * 0.44f
 
-    // Balanced right-hand semicircle dial centered around the album art track.
     val arcRadiusPx =
       (vpHeightPx * 0.70f).coerceIn(
         with(density) { 270.dp.toPx() },
         with(density) { 400.dp.toPx() },
       )
-    val trackHalfWidthPx = with(density) { 27.dp.toPx() }
     val apexXPx = vpWidthPx - with(density) { 106.dp.toPx() }
     val arcCenterXPx = apexXPx + arcRadiusPx
 
-    val baseNodeSizeDp = 34.dp
-    val baseNodeRadiusPx = with(density) { (baseNodeSizeDp / 2).toPx() }
-    val rowHeightPx = with(density) { itemSpacingDp.toPx() }
-    val leftPaddingDp = 4.dp
-    val dragHandleWidthDp = if (canEdit) 24.dp else 0.dp
-    val menuButtonWidthDp = 26.dp
-    val leftControlsPx =
-      with(density) { (leftPaddingDp + dragHandleWidthDp + menuButtonWidthDp).toPx() }
     val metaWidthDp =
       when {
         maxWidth >= 400.dp -> if (canEdit) 156.dp else 166.dp
@@ -372,216 +445,260 @@ fun KairoArcQueue(
         else -> if (canEdit) 128.dp else 138.dp
       }
     val metaWidthPx = with(density) { metaWidthDp.toPx() }
-    val lineStartGapPx = with(density) { 8.dp.toPx() }
-    val lineEndGapPx = with(density) { 5.dp.toPx() }
     val lineStartXPx = leftControlsPx + metaWidthPx + lineStartGapPx
 
-    val currentScroll = scrollIndex.value
-    val isPlayingTrackOffCenter =
-      currentWindowIndex in queueWindows.indices && abs(currentScroll - currentWindowIndex) > 1.15f
-
-    fun arcXForOffsetY(offsetY: Float, radius: Float = arcRadiusPx): Float {
-      val clamped = offsetY.coerceIn(-radius + 1f, radius - 1f)
-      return arcCenterXPx - sqrt((radius * radius - clamped * clamped).coerceAtLeast(0f))
-    }
-
-    // 1. Concentric rotary dial tracks, radial ticks, and hero focus reticle.
-    Canvas(modifier = Modifier.fillMaxSize()) {
-      val yTop = -24f
-      val yBot = size.height + 24f
-      val steps = 36
-
-      fun drawGuideArc(radius: Float, color: Color, strokeWidth: Float) {
-        val path = Path()
-        for (i in 0..steps) {
-          val y = yTop + (yBot - yTop) * (i.toFloat() / steps)
-          val dy = (y - centerYPx).coerceIn(-radius + 1f, radius - 1f)
-          val x = arcCenterXPx - sqrt((radius * radius - dy * dy).coerceAtLeast(0f))
-          if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    // Pre-computed dial geometry — zero Path or sqrt allocations during scrolling!
+    val dialGeometry =
+      remember(vpWidthPx, vpHeightPx, itemSpacingPx, arcRadiusPx, apexXPx, centerYPx) {
+        val leftR = arcRadiusPx + trackHalfWidthPx
+        val rightR = (arcRadiusPx - trackHalfWidthPx).coerceAtLeast(60f)
+        val shortTickPx = with(density) { 4.dp.toPx() }
+        val majorTickPx = with(density) { 6.5.dp.toPx() }
+        val centerTickPx = with(density) { 9.dp.toPx() }
+        val ticks = ArrayList<DialTick>(13)
+        for (halfStep in -6..6) {
+          val dy = halfStep * (itemSpacingPx * 0.5f)
+          val absY = centerYPx + dy
+          if (absY < 8f || absY > vpHeightPx - 8f) continue
+          val clamped = dy.coerceIn(-leftR + 1f, leftR - 1f)
+          val railX = arcCenterXPx - sqrt((leftR * leftR - clamped * clamped).coerceAtLeast(0f))
+          val dxToCenter = arcCenterXPx - railX
+          val dyToCenter = centerYPx - absY
+          val dist = sqrt(dxToCenter * dxToCenter + dyToCenter * dyToCenter).coerceAtLeast(1f)
+          val nx = -dxToCenter / dist
+          val ny = -dyToCenter / dist
+          val isCenter = halfStep == 0
+          val isMajor = halfStep % 2 == 0
+          val len = if (isCenter) centerTickPx else if (isMajor) majorTickPx else shortTickPx
+          val alphaFactor = (1f - abs(dy) / (vpHeightPx * 0.58f)).coerceIn(0.20f, 1f)
+          ticks +=
+            DialTick(
+              start = Offset(railX, absY),
+              end = Offset(railX + nx * len, absY + ny * len),
+              isCenter = isCenter,
+              alphaFactor = alphaFactor,
+            )
         }
-        drawPath(path = path, color = color, style = Stroke(width = strokeWidth))
+        ArcDialGeometry(
+          leftTrackPath = buildArcPath(leftR, centerYPx, arcCenterXPx, vpHeightPx),
+          spinePath = buildArcPath(arcRadiusPx, centerYPx, arcCenterXPx, vpHeightPx),
+          rightTrackPath = buildArcPath(rightR, centerYPx, arcCenterXPx, vpHeightPx),
+          ticks = ticks,
+        )
       }
 
-      val leftTrackRadius = arcRadiusPx + trackHalfWidthPx
-      val rightTrackRadius = (arcRadiusPx - trackHalfWidthPx).coerceAtLeast(60f)
+    // Pre-computed stroke widths (avoid dp.toPx() inside hot Canvas lambda).
+    val strokeLeftPx = with(density) { 1.1.dp.toPx() }
+    val strokeThinPx = with(density) { 0.9.dp.toPx() }
+    val strokeTickPx = with(density) { 1.dp.toPx() }
+    val strokeCenterTickPx = with(density) { 1.6.dp.toPx() }
+    val strokePointerPx = with(density) { 1.2.dp.toPx() }
+    val pointerLenPx = with(density) { 10.dp.toPx() }
+    val minLeaderPx = with(density) { 10.dp.toPx() }
+    val activeStrokePx = with(density) { 1.2.dp.toPx() }
+    val idleStrokePx = with(density) { 0.9.dp.toPx() }
 
-      // Outer & inner tracks evenly framing the circular album covers.
-      drawGuideArc(leftTrackRadius, arcTrackColor, 1.1.dp.toPx())
-      drawGuideArc(arcRadiusPx, arcSpineColor, 0.9.dp.toPx())
-      drawGuideArc(
-        rightTrackRadius,
+    // 1. Concentric rotary dial tracks, radial ticks, and hero focus reticle (0 allocs per frame).
+    Canvas(modifier = Modifier.fillMaxSize()) {
+      drawPath(dialGeometry.leftTrackPath, arcTrackColor, style = Stroke(width = strokeLeftPx))
+      drawPath(dialGeometry.spinePath, arcSpineColor, style = Stroke(width = strokeThinPx))
+      drawPath(
+        dialGeometry.rightTrackPath,
         arcTrackColor.copy(alpha = arcTrackColor.alpha * 0.78f),
-        0.9.dp.toPx(),
+        style = Stroke(width = strokeThinPx),
       )
 
-      // Precision radial dial ticks along the inner (left) arc rail.
-      val shortTickPx = 4.dp.toPx()
-      val majorTickPx = 6.5.dp.toPx()
-      val centerTickPx = 9.dp.toPx()
-      for (halfStep in -6..6) {
-        val dy = halfStep * (itemSpacingPx * 0.5f)
-        val absY = centerYPx + dy
-        if (absY < 8f || absY > size.height - 8f) continue
-        val railX = arcXForOffsetY(dy, leftTrackRadius)
-        val railY = absY
-        val dxToCenter = arcCenterXPx - railX
-        val dyToCenter = centerYPx - railY
-        val distToCenter = sqrt(dxToCenter * dxToCenter + dyToCenter * dyToCenter).coerceAtLeast(1f)
-        val nx = -dxToCenter / distToCenter
-        val ny = -dyToCenter / distToCenter
-        val isCenter = halfStep == 0
-        val isMajor = halfStep % 2 == 0
-        val tickLen = if (isCenter) centerTickPx else if (isMajor) majorTickPx else shortTickPx
-        val tickAlpha = (1f - abs(dy) / (size.height * 0.58f)).coerceIn(0.20f, 1f)
+      for (t in dialGeometry.ticks) {
         drawLine(
           color =
-            if (isCenter) accentColor.copy(alpha = 0.88f)
-            else arcTrackColor.copy(alpha = (arcTrackColor.alpha * 1.35f * tickAlpha).coerceAtMost(0.45f)),
-          start = Offset(railX, railY),
-          end = Offset(railX + nx * tickLen, railY + ny * tickLen),
-          strokeWidth = if (isCenter) 1.6.dp.toPx() else 1.dp.toPx(),
+            if (t.isCenter) accentColor.copy(alpha = 0.88f)
+            else arcTrackColor.copy(alpha = (arcTrackColor.alpha * 1.35f * t.alphaFactor).coerceAtMost(0.45f)),
+          start = t.start,
+          end = t.end,
+          strokeWidth = if (t.isCenter) strokeCenterTickPx else strokeTickPx,
           cap = StrokeCap.Round,
         )
       }
 
-      // Subtle center focus reticle locking the active slot to the dial apex.
       drawCircle(
         color =
           if (isPlayingTrackOffCenter) onCanvas.copy(alpha = 0.18f)
           else accentColor.copy(alpha = 0.24f),
         radius = trackHalfWidthPx,
         center = Offset(apexXPx, centerYPx),
-        style = Stroke(width = 1.dp.toPx()),
+        style = Stroke(width = strokeTickPx),
       )
 
-      // Short horizontal pointer tick linking the right rail to the PLAYING badge.
       val rightRailApexX = apexXPx + trackHalfWidthPx
       drawLine(
         color = accentColor.copy(alpha = 0.60f),
         start = Offset(rightRailApexX, centerYPx),
-        end = Offset(rightRailApexX + 10.dp.toPx(), centerYPx),
-        strokeWidth = 1.2.dp.toPx(),
+        end = Offset(rightRailApexX + pointerLenPx, centerYPx),
+        strokeWidth = strokePointerPx,
         cap = StrokeCap.Round,
       )
     }
 
-    // 2. Visible curved queue rows (windowed AND strictly viewport-culled for 0 waste).
-    val firstVisible = max(0, (currentScroll - 5.5f).toInt())
-    val lastVisible = min(maxIndex, (currentScroll + 5.8f).roundToInt())
+    // 2. Warm ±6 item window — only recomposes when crossing an integer track index!
+    val firstVisible = max(0, windowCenterIdx - 6)
+    val lastVisible = min(maxIndex, windowCenterIdx + 6)
+    val indicesToCompose =
+      remember(firstVisible, lastVisible, dragStartIdx, queueWindows.size) {
+        if (dragStartIdx in 0..maxIndex && dragStartIdx !in firstVisible..lastVisible) {
+          (firstVisible..lastVisible).toList() + dragStartIdx
+        } else {
+          (firstVisible..lastVisible).toList()
+        }
+      }
 
-    for (idx in firstVisible..lastVisible) {
-      val window = queueWindows[idx]
+    for (idx in indicesToCompose) {
+      val window = queueWindows.getOrNull(idx) ?: continue
       val metadata = window.mediaItem.metadata ?: continue
       val isBeingDragged = draggingUid == window.uid
-      val neighborShift =
+      val isCenteredSlot = idx == windowCenterIdx
+      val isActivePlaying = window.uid == currentPlayingUid
+      val neighborShiftTarget =
         when {
           draggingUid == null || isBeingDragged -> 0f
           dragTargetIdx > dragStartIdx && idx in (dragStartIdx + 1)..dragTargetIdx -> -1f
           dragTargetIdx < dragStartIdx && idx in dragTargetIdx until dragStartIdx -> 1f
           else -> 0f
         }
-      val offsetIdx = (idx.toFloat() + neighborShift) - currentScroll
-      val rawOffsetY =
-        if (isBeingDragged) {
-          ((dragStartIdx.toFloat() - currentScroll) * itemSpacingPx + dragDeltaYPx).coerceIn(
-            -centerYPx + rowHeightPx * 0.4f,
-            vpHeightPx - centerYPx - rowHeightPx * 0.4f,
-          )
-        } else {
-          offsetIdx * itemSpacingPx
-        }
-      val rowCenterY = centerYPx + rawOffsetY
-      if (!isBeingDragged && (rowCenterY < -rowHeightPx || rowCenterY > vpHeightPx + rowHeightPx)) {
-        continue
-      }
 
       key(window.uid) {
         val currentIdxState by rememberUpdatedState(idx)
         val currentWindowState by rememberUpdatedState(window)
-        val swipeOffsetX = remember(window.uid) { Animatable(0f) }
+        val neighborShiftAnim by
+          animateFloatAsState(
+            targetValue = neighborShiftTarget,
+            animationSpec = spring(dampingRatio = 0.86f, stiffness = 460f),
+            label = "ArcNeighborShift",
+          )
+
+        // Synchronous horizontal swipe state (0 coroutine launches while dragging!).
+        val swipePos = remember(window.uid) { mutableFloatStateOf(0f) }
+        val swipeAnim = remember(window.uid) { Animatable(0f) }
+        var swipeJob by remember(window.uid) { mutableStateOf<Job?>(null) }
+        val exitAlpha = remember(window.uid) { Animatable(1f) }
         var hapticThresholdSide by remember(window.uid) { mutableIntStateOf(0) }
         var pendingRemoval by remember(window.uid) { mutableStateOf(false) }
+
         LaunchedEffect(pendingRemoval) {
           if (pendingRemoval) {
             delay(650L)
             pendingRemoval = false
-            swipeOffsetX.snapTo(0f)
+            swipePos.floatValue = 0f
+            exitAlpha.snapTo(1f)
           }
         }
 
-        val effectiveOffsetIdx = rawOffsetY / itemSpacingPx
-        val dist = abs(effectiveOffsetIdx)
-        val isCentered = dist < 0.45f
-        val isActivePlaying = window.uid == currentPlayingUid
+        fun animateSwipeTo(
+          target: Float,
+          spec: AnimationSpec<Float> = spring(dampingRatio = 0.82f, stiffness = 460f),
+          onFinished: (() -> Unit)? = null,
+        ) {
+          swipeJob?.cancel()
+          swipeJob =
+            scope.launch {
+              swipeAnim.snapTo(swipePos.floatValue)
+              swipeAnim.animateTo(target, animationSpec = spec) {
+                swipePos.floatValue = value
+              }
+              onFinished?.invoke()
+            }
+        }
 
-        val scale =
-          if (isBeingDragged) 1.18f
-          else if (dist < 1f) 1.34f - dist * 0.34f
-          else max(0.74f, 1f - (dist - 1f) * 0.09f)
-        val rowAlpha =
-          if (isBeingDragged) 1f else (1f - dist * 0.19f).coerceIn(0.24f, 1f)
-        val metaPullPx =
-          if (!isBeingDragged && dist < 1f) with(density) { ((1f - dist) * 4.dp.toPx()) } else 0f
+        // Memoized subtitle & downsampled Coil request.
+        val subtitleText =
+          remember(metadata.id, metadata.artists, metadata.duration) {
+            val dur = if (metadata.duration > 0) makeTimeString(metadata.duration * 1000L) else null
+            buildString {
+              append(metadata.artists.joinToString { it.name })
+              if (dur != null) {
+                if (isNotEmpty()) append(" • ")
+                append(dur)
+              }
+            }
+          }
+        val imageRequest =
+          remember(metadata.thumbnailUrl, thumbSizePx) {
+            ImageRequest.Builder(context)
+              .data(metadata.thumbnailUrl)
+              .size(thumbSizePx)
+              .build()
+          }
 
-        val arcXPx = arcXForOffsetY(rawOffsetY)
-        val scaledNodeRadiusPx = baseNodeRadiusPx * scale
-        val leaderWidthPx =
-          (arcXPx - scaledNodeRadiusPx - lineStartXPx - lineEndGapPx).coerceAtLeast(
-            with(density) { 10.dp.toPx() },
-          )
-        val leaderWidthDp = with(density) { leaderWidthPx.toDp() }
+        fun computeRawOffsetY(): Float =
+          if (isBeingDragged) {
+            ((dragStartIdx.toFloat() - scrollPos.floatValue) * itemSpacingPx +
+              dragDeltaYPx.floatValue)
+              .coerceIn(-centerYPx + rowHeightPx * 0.4f, vpHeightPx - centerYPx - rowHeightPx * 0.4f)
+          } else {
+            ((idx.toFloat() + neighborShiftAnim) - scrollPos.floatValue) * itemSpacingPx
+          }
+
+        fun computeArcX(offsetY: Float): Float {
+          val clamped = offsetY.coerceIn(-arcRadiusPx + 1f, arcRadiusPx - 1f)
+          return arcCenterXPx - sqrt((arcRadiusPx * arcRadiusPx - clamped * clamped).coerceAtLeast(0f))
+        }
+
+        fun computeScale(dist: Float): Float =
+          when {
+            isBeingDragged -> 1.18f
+            dist < 1f -> 1.34f - dist * 0.34f
+            else -> max(0.74f, 1f - (dist - 1f) * 0.09f)
+          }
+
         val activeLeaderColor =
           when {
             isBeingDragged -> accentColor.copy(alpha = 0.85f)
             isActivePlaying -> accentColor.copy(alpha = 0.78f)
-            isCentered -> onCanvas.copy(alpha = 0.46f)
+            isCenteredSlot -> onCanvas.copy(alpha = 0.46f)
             else -> leaderColor
           }
-        val dotRadiusDp =
-          when {
-            isBeingDragged || isActivePlaying -> 2.4.dp
-            isCentered -> 2.dp
-            else -> 1.4.dp
+        val dotRadiusPx =
+          with(density) {
+            (when {
+              isBeingDragged || isActivePlaying -> 2.4.dp
+              isCenteredSlot -> 2.dp
+              else -> 1.4.dp
+            }).toPx()
           }
-
-        val durationText =
-          if (metadata.duration > 0) makeTimeString(metadata.duration * 1000L) else null
-        val subtitleText =
-          buildString {
-            append(metadata.artists.joinToString { it.name })
-            if (durationText != null) {
-              if (isNotEmpty()) append(" • ")
-              append(durationText)
-            }
-          }
-
         val rowDragModifier =
           if (isBeingDragged) {
             Modifier
               .padding(horizontal = 4.dp)
               .clip(RoundedCornerShape(14.dp))
               .background(pillBgColor.copy(alpha = 0.94f))
-              .border(1.dp, accentColor.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
+              .border(1.dp, accentColor.copy(alpha = 0.72f), RoundedCornerShape(14.dp))
           } else {
             Modifier
           }
 
-        val swipeValue = swipeOffsetX.value
-        val swipingLeft = swipeValue < -4f
-        val swipingRight = swipeValue > 4f && canEdit
-        val leftArmed = swipeValue <= -swipeThresholdPx
-        val rightArmed = swipeValue >= swipeThresholdPx && canEdit
+        // Dynamic zIndex updated only when drag/swipe crosses zero via derivedStateOf.
+        val isSwiping by remember(window.uid) { derivedStateOf { abs(swipePos.floatValue) > 1f } }
 
         Box(
           modifier =
             Modifier
-              .zIndex(if (isBeingDragged) 10f else if (abs(swipeValue) > 1f) 5f else 0f)
+              .zIndex(if (isBeingDragged) 10f else if (isSwiping) 5f else 0f)
               .fillMaxWidth()
               .height(itemSpacingDp)
               .offset {
-                IntOffset(0, (rowCenterY - rowHeightPx / 2f).roundToInt())
+                val rowCenterY = centerYPx + computeRawOffsetY()
+                IntOffset(0, (rowCenterY - rowHeightPx * 0.5f).roundToInt())
               }
-              .graphicsLayer { alpha = rowAlpha }
+              .graphicsLayer {
+                val rawOffsetY = computeRawOffsetY()
+                val dist = abs(rawOffsetY / itemSpacingPx)
+                val rowCenterY = centerYPx + rawOffsetY
+                val offscreen =
+                  !isBeingDragged && (rowCenterY < -rowHeightPx || rowCenterY > vpHeightPx + rowHeightPx)
+                alpha =
+                  if (offscreen) 0f
+                  else (if (isBeingDragged) 1f else (1f - dist * 0.19f).coerceIn(0.24f, 1f)) *
+                    exitAlpha.value
+              }
               .then(rowDragModifier)
               .combinedClickable(
                 onClick = {
@@ -598,10 +715,7 @@ fun KairoArcQueue(
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier =
-              Modifier
-                .fillMaxSize()
-                .padding(start = leftPaddingDp),
+            modifier = Modifier.fillMaxSize().padding(start = leftPaddingDp),
           ) {
             if (canEdit) {
               // Two-line reorder drag handle (`=`) matching Classic List View.
@@ -619,15 +733,15 @@ fun KairoArcQueue(
                           draggingUid = window.uid
                           dragStartIdx = currentIdxState
                           dragTargetIdx = currentIdxState
-                          dragDeltaYPx = 0f
+                          dragDeltaYPx.floatValue = 0f
                         },
                         onVerticalDrag = { change, dragAmount ->
                           if (currentDraggingUid != window.uid) return@detectVerticalDragGestures
                           change.consume()
-                          dragDeltaYPx += dragAmount
+                          dragDeltaYPx.floatValue += dragAmount
                           val maxIdxNow = (currentQueueSize - 1).coerceAtLeast(0)
                           val newTarget =
-                            (dragStartIdx + (dragDeltaYPx / itemSpacingPx).roundToInt())
+                            (dragStartIdx + (dragDeltaYPx.floatValue / itemSpacingPx).roundToInt())
                               .coerceIn(0, maxIdxNow)
                           if (newTarget != dragTargetIdx) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -641,7 +755,7 @@ fun KairoArcQueue(
                             draggingUid = null
                             dragStartIdx = -1
                             dragTargetIdx = -1
-                            dragDeltaYPx = 0f
+                            dragDeltaYPx.floatValue = 0f
                             if (from != to && from >= 0 && to >= 0) {
                               currentOnTrackMove(from, to)
                             }
@@ -652,7 +766,7 @@ fun KairoArcQueue(
                             draggingUid = null
                             dragStartIdx = -1
                             dragTargetIdx = -1
-                            dragDeltaYPx = 0f
+                            dragDeltaYPx.floatValue = 0f
                           }
                         },
                       )
@@ -663,7 +777,10 @@ fun KairoArcQueue(
                   contentDescription = null,
                   tint =
                     if (isBeingDragged) accentColor
-                    else onCanvasMuted.copy(alpha = if (isCentered || isActivePlaying) 0.85f else 0.52f),
+                    else
+                      onCanvasMuted.copy(
+                        alpha = if (isCenteredSlot || isActivePlaying) 0.85f else 0.52f,
+                      ),
                   modifier = Modifier.size(16.dp),
                 )
               }
@@ -677,7 +794,10 @@ fun KairoArcQueue(
                 Icon(
                   painter = painterResource(R.drawable.more_horiz),
                   contentDescription = stringResource(R.string.more_options),
-                  tint = onCanvasMuted.copy(alpha = if (isCentered || isActivePlaying) 0.9f else 0.65f),
+                  tint =
+                    onCanvasMuted.copy(
+                      alpha = if (isCenteredSlot || isActivePlaying) 0.9f else 0.65f,
+                    ),
                   modifier = Modifier.size(16.dp),
                 )
               }
@@ -689,30 +809,34 @@ fun KairoArcQueue(
               modifier =
                 Modifier
                   .width(metaWidthDp)
-                  .graphicsLayer { translationX = metaPullPx },
+                  .graphicsLayer {
+                    val dist = abs(computeRawOffsetY() / itemSpacingPx)
+                    translationX =
+                      if (!isBeingDragged && dist < 1f) (1f - dist) * metaPullMaxPx else 0f
+                  },
             ) {
               Text(
                 text = metadata.title,
                 style =
                   if (isNothing) {
                     NothingTextStyles.trackTitle.copy(
-                      fontSize = if (isActivePlaying || isCentered || isBeingDragged) 14.5.sp else 12.5.sp,
+                      fontSize = if (isActivePlaying || isCenteredSlot || isBeingDragged) 14.5.sp else 12.5.sp,
                       fontWeight =
-                        if (isActivePlaying || isCentered || isBeingDragged) FontWeight.SemiBold
+                        if (isActivePlaying || isCenteredSlot || isBeingDragged) FontWeight.SemiBold
                         else FontWeight.Medium,
                     )
                   } else {
                     MaterialTheme.typography.bodyMedium.copy(
-                      fontSize = if (isActivePlaying || isCentered || isBeingDragged) 15.sp else 12.5.sp,
+                      fontSize = if (isActivePlaying || isCenteredSlot || isBeingDragged) 15.sp else 12.5.sp,
                       fontWeight =
-                        if (isActivePlaying || isCentered || isBeingDragged) FontWeight.SemiBold
+                        if (isActivePlaying || isCenteredSlot || isBeingDragged) FontWeight.SemiBold
                         else FontWeight.Medium,
                     )
                   },
                 color =
                   when {
                     isBeingDragged || isActivePlaying -> onCanvas
-                    isCentered -> onCanvas.copy(alpha = 0.96f)
+                    isCenteredSlot -> onCanvas.copy(alpha = 0.96f)
                     else -> onCanvas.copy(alpha = 0.80f)
                   },
                 maxLines = 1,
@@ -729,13 +853,13 @@ fun KairoArcQueue(
                     if (isNothing) NothingTextStyles.meta.copy(fontSize = 11.sp)
                     else MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                   color =
-                    if (isActivePlaying || isCentered) onCanvasMuted.copy(alpha = 0.88f)
+                    if (isActivePlaying || isCenteredSlot) onCanvasMuted.copy(alpha = 0.88f)
                     else onCanvasMuted,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
                   modifier = Modifier.weight(1f, fill = false),
                 )
-                if (isCentered && !isActivePlaying && !isListenTogetherGuest && !isBeingDragged) {
+                if (isCenteredSlot && !isActivePlaying && !isListenTogetherGuest && !isBeingDragged) {
                   Text(
                     text = " • ${stringResource(R.string.play)}",
                     style =
@@ -764,106 +888,113 @@ fun KairoArcQueue(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            // Gradient leader line + endpoint dot visually anchoring metadata to the dial node.
-            Canvas(modifier = Modifier.width(leaderWidthDp).height(8.dp)) {
-              val cy = size.height / 2f
-              val dotR = dotRadiusDp.toPx()
-              val lineEndX = (size.width - dotR).coerceAtLeast(0f)
-              drawLine(
-                brush =
-                  Brush.horizontalGradient(
-                    colors = listOf(activeLeaderColor.copy(alpha = 0.12f), activeLeaderColor),
-                    startX = 0f,
-                    endX = lineEndX,
-                  ),
-                start = Offset(0f, cy),
-                end = Offset(lineEndX, cy),
-                strokeWidth = if (isActivePlaying || isCentered) 1.2.dp.toPx() else 0.9.dp.toPx(),
-                cap = StrokeCap.Round,
-              )
-              drawCircle(
-                color = activeLeaderColor,
-                radius = dotR,
-                center = Offset(lineEndX, cy),
-              )
-            }
+            // Draw-phase leader line + anchor dot (zero Brush allocations, zero recomposition!).
+            Box(
+              modifier =
+                Modifier
+                  .weight(1f)
+                  .height(8.dp)
+                  .drawBehind {
+                    val rawOffsetY = computeRawOffsetY()
+                    val dist = abs(rawOffsetY / itemSpacingPx)
+                    val arcX = computeArcX(rawOffsetY)
+                    val scaledR = baseNodeRadiusPx * computeScale(dist)
+                    val w =
+                      (arcX - scaledR - lineStartXPx - lineEndGapPx).coerceAtLeast(minLeaderPx)
+                        .coerceAtMost(size.width)
+                    val cy = size.height * 0.5f
+                    val endX = (w - dotRadiusPx).coerceAtLeast(0f)
+                    drawLine(
+                      color = activeLeaderColor,
+                      start = Offset(0f, cy),
+                      end = Offset(endX, cy),
+                      strokeWidth = if (isActivePlaying || isCenteredSlot) activeStrokePx else idleStrokePx,
+                      cap = StrokeCap.Round,
+                    )
+                    drawCircle(
+                      color = activeLeaderColor,
+                      radius = dotRadiusPx,
+                      center = Offset(endX, cy),
+                    )
+                  },
+            )
           }
 
-          // Swipe action cue chips peeking beside the circular thumbnail while swiping.
-          val nodeSizePx = with(density) { baseNodeSizeDp.toPx() }
-          if (swipingLeft) {
-            val pillScale = if (leftArmed) 1.1f else (0.7f + 0.3f * (abs(swipeValue) / swipeThresholdPx).coerceIn(0f, 1f))
+          // Left-swipe Play cue pill (always transformed strictly in layout/draw phases).
+          Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+              Modifier
+                .offset {
+                  val arcX = computeArcX(computeRawOffsetY())
+                  IntOffset(
+                    x = (arcX - 7.dp.toPx()).roundToInt(),
+                    y = (rowHeightPx * 0.5f - 13.dp.toPx()).roundToInt(),
+                  )
+                }
+                .size(26.dp)
+                .graphicsLayer {
+                  val sv = swipePos.floatValue
+                  val progress = ((-sv) / swipeThresholdPx).coerceIn(0f, 1f)
+                  alpha = if (sv < -4f && !isListenTogetherGuest) progress else 0f
+                  val s = if (sv <= -swipeThresholdPx) 1.12f else 0.65f + 0.35f * progress
+                  scaleX = s
+                  scaleY = s
+                }
+                .clip(CircleShape)
+                .background(accentColor),
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.play),
+              contentDescription = null,
+              tint = accentIconTint,
+              modifier = Modifier.size(13.dp),
+            )
+          }
+
+          // Right-swipe Delete cue pill (only active when editable).
+          if (canEdit) {
             Box(
               contentAlignment = Alignment.Center,
               modifier =
                 Modifier
                   .offset {
+                    val arcX = computeArcX(computeRawOffsetY())
                     IntOffset(
-                      x = (arcXPx + 6.dp.toPx() - 13.dp.toPx()).roundToInt(),
-                      y = (rowHeightPx / 2f - 13.dp.toPx()).roundToInt(),
+                      x = (arcX - 19.dp.toPx()).roundToInt(),
+                      y = (rowHeightPx * 0.5f - 13.dp.toPx()).roundToInt(),
                     )
                   }
                   .size(26.dp)
                   .graphicsLayer {
-                    scaleX = pillScale
-                    scaleY = pillScale
-                    alpha = (abs(swipeValue) / swipeThresholdPx).coerceIn(0.35f, 1f)
+                    val sv = swipePos.floatValue
+                    val progress = (sv / swipeThresholdPx).coerceIn(0f, 1f)
+                    alpha = if (sv > 4f) progress else 0f
+                    val s = if (sv >= swipeThresholdPx) 1.12f else 0.65f + 0.35f * progress
+                    scaleX = s
+                    scaleY = s
                   }
                   .clip(CircleShape)
-                  .background(if (leftArmed) accentColor else pillBgColor)
-                  .border(1.dp, accentColor.copy(alpha = 0.85f), CircleShape),
-            ) {
-              Icon(
-                painter = painterResource(R.drawable.play),
-                contentDescription = null,
-                tint = if (leftArmed) accentIconTint else accentColor,
-                modifier = Modifier.size(13.dp),
-              )
-            }
-          }
-
-          if (swipingRight) {
-            val pillScale = if (rightArmed) 1.1f else (0.7f + 0.3f * (abs(swipeValue) / swipeThresholdPx).coerceIn(0f, 1f))
-            Box(
-              contentAlignment = Alignment.Center,
-              modifier =
-                Modifier
-                  .offset {
-                    IntOffset(
-                      x = (arcXPx - 6.dp.toPx() - 13.dp.toPx()).roundToInt(),
-                      y = (rowHeightPx / 2f - 13.dp.toPx()).roundToInt(),
-                    )
-                  }
-                  .size(26.dp)
-                  .graphicsLayer {
-                    scaleX = pillScale
-                    scaleY = pillScale
-                    alpha = (abs(swipeValue) / swipeThresholdPx).coerceIn(0.35f, 1f)
-                  }
-                  .clip(CircleShape)
-                  .background(if (rightArmed) removeColor else pillBgColor)
-                  .border(1.dp, removeColor.copy(alpha = 0.85f), CircleShape),
+                  .background(removeColor),
             ) {
               Icon(
                 painter = painterResource(R.drawable.delete),
                 contentDescription = null,
-                tint = if (rightArmed) Color.White else removeColor,
+                tint = Color.White,
                 modifier = Modifier.size(13.dp),
               )
             }
           }
 
-          // Circular album cover node: swipe LEFT to play immediately, RIGHT to delete (+ Undo).
+          // Circular album art node positioned strictly in layout/draw phases for 120 FPS fluid motion.
           val nodeBorderModifier =
             when {
-              swipingLeft && leftArmed -> Modifier.border(1.6.dp, accentColor, CircleShape)
-              swipingRight && rightArmed -> Modifier.border(1.6.dp, removeColor, CircleShape)
               isActivePlaying ->
                 Modifier
                   .border(1.2.dp, accentColor.copy(alpha = 0.85f), CircleShape)
                   .padding(2.dp)
                   .border(1.dp, canvasColor, CircleShape)
-              isCentered -> Modifier.border(1.dp, onCanvas.copy(alpha = 0.55f), CircleShape)
+              isCenteredSlot -> Modifier.border(1.dp, onCanvas.copy(alpha = 0.55f), CircleShape)
               else -> Modifier.border(0.75.dp, onCanvas.copy(alpha = 0.18f), CircleShape)
             }
 
@@ -872,27 +1003,31 @@ fun KairoArcQueue(
             modifier =
               Modifier
                 .offset {
+                  val rawOffsetY = computeRawOffsetY()
+                  val arcX = computeArcX(rawOffsetY)
                   IntOffset(
-                    x = (arcXPx - nodeSizePx / 2f + swipeValue).roundToInt(),
-                    y = (rowHeightPx / 2f - nodeSizePx / 2f).roundToInt(),
+                    x = (arcX - baseNodeRadiusPx + swipePos.floatValue).roundToInt(),
+                    y = (rowHeightPx * 0.5f - baseNodeRadiusPx).roundToInt(),
                   )
                 }
                 .size(baseNodeSizeDp)
                 .graphicsLayer {
-                  scaleX = scale
-                  scaleY = scale
+                  val dist = abs(computeRawOffsetY() / itemSpacingPx)
+                  val s = computeScale(dist) * (0.72f + 0.28f * exitAlpha.value)
+                  scaleX = s
+                  scaleY = s
                 }
                 .pointerInput(window.uid, canEdit, isListenTogetherGuest, swipeThresholdPx) {
                   detectHorizontalDragGestures(
                     onDragStart = {
                       if (pendingRemoval) return@detectHorizontalDragGestures
+                      swipeJob?.cancel()
                       hapticThresholdSide = 0
-                      scope.launch { swipeOffsetX.stop() }
                     },
                     onHorizontalDrag = { change, dragAmount ->
                       if (pendingRemoval) return@detectHorizontalDragGestures
                       change.consume()
-                      val raw = swipeOffsetX.value + dragAmount
+                      val raw = swipePos.floatValue + dragAmount
                       val next =
                         when {
                           raw > 0f && !canEdit ->
@@ -912,47 +1047,47 @@ fun KairoArcQueue(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                       }
                       hapticThresholdSide = newSide
-                      scope.launch { swipeOffsetX.snapTo(next) }
+                      swipePos.floatValue = next
                     },
                     onDragCancel = {
                       hapticThresholdSide = 0
-                      scope.launch {
-                        swipeOffsetX.animateTo(
-                          targetValue = 0f,
-                          animationSpec = spring(stiffness = 460f, dampingRatio = 0.82f),
-                        )
-                      }
+                      animateSwipeTo(0f)
                     },
                     onDragEnd = {
-                      val finalX = swipeOffsetX.value
+                      val finalX = swipePos.floatValue
                       hapticThresholdSide = 0
                       when {
                         finalX <= -swipeThresholdPx && !isListenTogetherGuest && !pendingRemoval -> {
-                          scope.launch {
-                            swipeOffsetX.animateTo(
-                              targetValue = 0f,
-                              animationSpec = spring(stiffness = 460f, dampingRatio = 0.80f),
-                            )
-                          }
+                          // Play immediately with crisp elastic recoil.
+                          animateSwipeTo(
+                            target = 0f,
+                            spec = spring(dampingRatio = 0.60f, stiffness = 380f),
+                          )
                           currentOnTrackPlay(currentIdxState, currentWindowState)
                         }
                         finalX >= swipeThresholdPx && canEdit && !pendingRemoval -> {
                           pendingRemoval = true
-                          scope.launch {
-                            swipeOffsetX.animateTo(
-                              targetValue = vpWidthPx * 0.45f,
-                              animationSpec = tween(durationMillis = 150),
-                            )
-                            currentOnTrackRemove(currentIdxState, currentWindowState)
-                          }
+                          swipeJob?.cancel()
+                          swipeJob =
+                            scope.launch {
+                              launch {
+                                exitAlpha.animateTo(
+                                  targetValue = 0f,
+                                  animationSpec = tween(190, easing = FastOutSlowInEasing),
+                                )
+                              }
+                              swipeAnim.snapTo(swipePos.floatValue)
+                              swipeAnim.animateTo(
+                                targetValue = vpWidthPx * 0.42f,
+                                animationSpec = tween(190, easing = FastOutSlowInEasing),
+                              ) {
+                                swipePos.floatValue = value
+                              }
+                              currentOnTrackRemove(currentIdxState, currentWindowState)
+                            }
                         }
                         else -> {
-                          scope.launch {
-                            swipeOffsetX.animateTo(
-                              targetValue = 0f,
-                              animationSpec = spring(stiffness = 460f, dampingRatio = 0.82f),
-                            )
-                          }
+                          animateSwipeTo(0f)
                         }
                       }
                     },
@@ -963,7 +1098,7 @@ fun KairoArcQueue(
                 .background(pillBgColor),
           ) {
             AsyncImage(
-              model = metadata.thumbnailUrl,
+              model = imageRequest,
               contentDescription = metadata.title,
               contentScale = ContentScale.Crop,
               modifier = Modifier.fillMaxSize(),
@@ -1001,13 +1136,13 @@ fun KairoArcQueue(
       }
     }
 
-    // 3. Tight top & bottom gradient scrims (avoids CompositingStrategy.Offscreen GPU cost).
+    // 3. Clean top & bottom gradient scrims (soft edge fade, zero overlap noise).
     Box(
       modifier =
         Modifier
           .align(Alignment.TopCenter)
           .fillMaxWidth()
-          .height(34.dp)
+          .height(38.dp)
           .background(
             Brush.verticalGradient(listOf(canvasColor, canvasColor.copy(alpha = 0f))),
           ),
@@ -1017,7 +1152,7 @@ fun KairoArcQueue(
         Modifier
           .align(Alignment.BottomCenter)
           .fillMaxWidth()
-          .height(42.dp)
+          .height(46.dp)
           .background(
             Brush.verticalGradient(listOf(canvasColor.copy(alpha = 0f), canvasColor)),
           ),
@@ -1111,7 +1246,7 @@ fun KairoArcQueue(
             .padding(start = 16.dp, bottom = 14.dp),
       ) {
         if (isPlayingTrackOffCenter) {
-          val arrow = if (currentWindowIndex < currentScroll) "↑" else "↓"
+          val arrow = if (currentWindowIndex < windowCenterIdx) "↑" else "↓"
           Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
@@ -1120,12 +1255,10 @@ fun KairoArcQueue(
                 .background(pillBgColor)
                 .border(width = 1.dp, color = accentColor.copy(alpha = 0.65f), shape = CircleShape)
                 .clickable {
-                  scope.launch {
-                    scrollIndex.animateTo(
-                      targetValue = currentWindowIndex.toFloat(),
-                      animationSpec = spring(stiffness = 380f, dampingRatio = 0.86f),
-                    )
-                  }
+                  animateScrollTo(
+                    target = currentWindowIndex.toFloat(),
+                    spec = spring(dampingRatio = 0.88f, stiffness = 260f),
+                  )
                 }
                 .padding(horizontal = 12.dp, vertical = 6.dp),
           ) {
