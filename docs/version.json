@@ -1,14 +1,15 @@
 {
-  "versionCode": 6,
-  "versionName": "1.0.5",
-  "latestVersionCode": 6,
-  "latestVersionName": "1.0.5",
+  "versionCode": 11,
+  "versionName": "1.1.0",
+  "latestVersionCode": 11,
+  "latestVersionName": "1.1.0",
   "downloadPageUrl": "https://nextleveln87-bot.github.io/Kairo-music/download.html",
-  "arm64ApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.5-arm64.apk",
-  "universalApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.5-universal.apk",
+  "arm64ApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.1.0-arm64.apk",
+  "universalApkUrl": "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.1.0-universal.apk",
   "changelog": [
-    "Reduced GPU and memory usage across Liquid Glass, player backgrounds (Live Mesh, Liquid Glass, Blur, Apple Music), and Music Flow while keeping all features visible.",
-    "Lazy-loaded Mix neural audio models only when Mix is enabled and capped ONNX Runtime native memory growth and CPU threads.",
-    "Fixed Canvas artwork video resource leaks by sharing the HTTP client, capping buffer/decode size, and pausing cleanly when backgrounded."
+    "Introduced the theme-synced Kairo Arc Queue with twin concentric dial rails, live progress waveform, 1-tap Arc/List toggle, left-swipe to play, right-swipe to remove (with Undo), and drag-handle reordering.",
+    "Rewrote Arc Queue hot paths for smooth 60-120 FPS scrolling and gestures, compacted the Mix BETA card, and optimized Home, MiniPlayer, and equalizer animations.",
+    "Fixed background app kills when Mix is enabled by capping look-ahead analysis to 8 upcoming songs, throttling ONNX threads to 1, and adding a cool-off pause between tracks.",
+    "Bundled the developer resume PDF in Settings → About so tapping Niraj Patil opens it directly in Chrome or any PDF viewer."
   ]
 }

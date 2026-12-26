@@ -1,6 +1,6 @@
 const versionUrl = new URL("version.json", document.baseURI);
-const fallbackArm64 = "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.5-arm64.apk";
-const fallbackUniversal = "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.0.5-universal.apk";
+const fallbackArm64 = "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.1.0-arm64.apk";
+const fallbackUniversal = "https://github.com/nextleveln87-bot/Kairo-music/releases/latest/download/Kairo-Music-v1.1.0-universal.apk";
 
 /**
  * Adsterra web monetization configuration (zero-cost github.io display/native banners only).
