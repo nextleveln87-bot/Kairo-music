@@ -92,7 +92,7 @@ jobs:
             local suffix="$2"
             "$build_tools/apksigner" verify --verbose "$apk"
             "$build_tools/aapt2" dump badging "$apk" |
-              grep -F "package: name='com.kairomusic.app' versionCode='9' versionName='1.0.8'"
+              grep -F "package: name='com.kairomusic.app' versionCode='10' versionName='1.0.9'"
 
             local manifest="release-artifacts/manifest-$suffix.xml"
             "$apk_analyzer" manifest print "$apk" > "$manifest"
